@@ -20,7 +20,9 @@ public class OpRepository {
             from e900cop cop
                 inner join e900qdo qdo
                     on qdo.codemp = cop.codemp
+                    and qdo.codori = cop.codori
                     and qdo.numorp = cop.numorp
+                    and qdo.codpro = cop.codpro
                 inner join e120ipd ipd
                     on ipd.codemp = cop.codemp
                     and ipd.codfil = cop.codfil

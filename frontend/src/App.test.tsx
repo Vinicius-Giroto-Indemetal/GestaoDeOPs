@@ -60,7 +60,7 @@ it('envia o filtro de componente quando preenchido', async () => {
   const fetchMock = simularApi({ '/api/ops/a-custear': [OP] })
   renderizar()
   preencherPeriodo('2026-01-01', '2026-01-31')
-  fireEvent.change(screen.getByLabelText('Componente (opcional)'), { target: { value: ' 01.010.00037 ' } })
+  fireEvent.change(screen.getByLabelText('Componente (opcional)'), { target: { value: '0101000037' } })
   buscar()
 
   await screen.findByText('20/01/2026')

@@ -32,7 +32,7 @@ class OpRepositoryTest {
 
     private void inserirOp(long numorp, String situacao, String dataEntrega) {
         jdbc.sql("insert into e900cop values (2, 1, ?, 100, 'P1', ?, '04')").params(numorp, situacao).update();
-        jdbc.sql("insert into e900qdo values (2, ?, 1)").param(numorp).update();
+        jdbc.sql("insert into e900qdo values (2, '04', ?, 'P1', 1)").param(numorp).update();
         jdbc.sql("insert into e120ipd values (2, 1, 100, 'P1', 1, " + "DATE '" + dataEntrega + "')").update();
     }
 
@@ -104,5 +104,14 @@ class OpRepositoryTest {
 
     private void inserirComponente(long numorp, String origem, int seq, String codigo) {
         jdbc.sql("insert into e900cmo values (2, ?, ?, ?, ?, '001')").params(origem, numorp, seq, codigo).update();
+    }
+
+    @Test
+    void naoCruzaQuadroDeOutraOrigemComAMesmaNumeracao() {
+        jdbc.sql("insert into e900cop values (2, 1, 1, 100, 'P1', 'L', '04')").update();
+        jdbc.sql("insert into e900qdo values (2, 'ART', 1, 'P1', 1)").update();
+        jdbc.sql("insert into e120ipd values (2, 1, 100, 'P1', 1, DATE '2026-01-20')").update();
+
+        assertTrue(repository.buscarPorDataEntrega(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31), null).isEmpty());
     }
 }

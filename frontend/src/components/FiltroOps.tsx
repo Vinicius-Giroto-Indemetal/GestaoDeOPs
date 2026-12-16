@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Button, Col, Form, Row } from 'react-bootstrap'
 import type { FiltrosOps } from '../api/ops'
+import { mascararComponente } from '../utils/mascaraComponente'
 
 interface Props {
   carregando: boolean
@@ -54,9 +55,11 @@ export default function FiltroOps({ carregando, onBuscar }: Props) {
             <Form.Label>Componente (opcional)</Form.Label>
             <Form.Control
               type="text"
-              placeholder="Código, ex.: 01.010.00037"
+              placeholder="99.999.99999"
+              inputMode="numeric"
+              maxLength={12}
               value={codigoComponente}
-              onChange={(e) => setCodigoComponente(e.target.value)}
+              onChange={(e) => setCodigoComponente(mascararComponente(e.target.value))}
             />
           </Form.Group>
         </Col>
