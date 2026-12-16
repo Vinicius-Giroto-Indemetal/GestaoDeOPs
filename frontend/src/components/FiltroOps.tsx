@@ -1,0 +1,71 @@
+import { useState, type FormEvent } from 'react'
+import { Button, Col, Form, Row } from 'react-bootstrap'
+import type { FiltrosOps } from '../api/ops'
+
+interface Props {
+  carregando: boolean
+  onBuscar: (filtros: FiltrosOps) => void
+}
+
+export default function FiltroOps({ carregando, onBuscar }: Props) {
+  const [dataEntregaInicio, setDataEntregaInicio] = useState('')
+  const [dataEntregaFim, setDataEntregaFim] = useState('')
+  const [codigoComponente, setCodigoComponente] = useState('')
+
+  const periodoInvalido =
+    dataEntregaInicio !== '' && dataEntregaFim !== '' && dataEntregaInicio > dataEntregaFim
+
+  function enviar(e: FormEvent) {
+    e.preventDefault()
+    if (!periodoInvalido) onBuscar({ dataEntregaInicio, dataEntregaFim, codigoComponente })
+  }
+
+  return (
+    <Form onSubmit={enviar}>
+      <Row className="g-3 align-items-end">
+        <Col xs={12} sm={6} md={3}>
+          <Form.Group controlId="dataInicio">
+            <Form.Label>Entrega de</Form.Label>
+            <Form.Control
+              type="date"
+              required
+              value={dataEntregaInicio}
+              onChange={(e) => setDataEntregaInicio(e.target.value)}
+            />
+          </Form.Group>
+        </Col>
+        <Col xs={12} sm={6} md={3}>
+          <Form.Group controlId="dataFim">
+            <Form.Label>Entrega até</Form.Label>
+            <Form.Control
+              type="date"
+              required
+              value={dataEntregaFim}
+              isInvalid={periodoInvalido}
+              onChange={(e) => setDataEntregaFim(e.target.value)}
+            />
+            <Form.Control.Feedback type="invalid">
+              A data final deve ser maior ou igual à inicial.
+            </Form.Control.Feedback>
+          </Form.Group>
+        </Col>
+        <Col xs={12} sm={6} md={4}>
+          <Form.Group controlId="codigoComponente">
+            <Form.Label>Componente (opcional)</Form.Label>
+            <Form.Control
+              type="text"
+              placeholder="Código, ex.: 01.010.00037"
+              value={codigoComponente}
+              onChange={(e) => setCodigoComponente(e.target.value)}
+            />
+          </Form.Group>
+        </Col>
+        <Col xs={12} sm={6} md={2}>
+          <Button type="submit" disabled={carregando || periodoInvalido}>
+            {carregando ? 'Buscando...' : 'Buscar'}
+          </Button>
+        </Col>
+      </Row>
+    </Form>
+  )
+}

@@ -36,7 +36,7 @@ class OpControllerTest {
     void retornaOpsDoPeriodo() throws Exception {
         var inicio = LocalDate.of(2026, 1, 1);
         var fim = LocalDate.of(2026, 1, 31);
-        when(repository.buscarPorDataEntrega(inicio, fim))
+        when(repository.buscarPorDataEntrega(inicio, fim, null))
                 .thenReturn(List.of(new OpACustear(1, 100, inicio, "P1", "Produto 1", 10, "Cliente 10")));
 
         mockMvc.perform(get("/api/ops/a-custear")
@@ -71,5 +71,34 @@ class OpControllerTest {
                         .param("dataEntregaFim", "2026-01-31"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("A data inicial não pode ser maior que a data final."));
+    }
+    @Test
+    void repassaOFiltroDeComponente() throws Exception {
+        var inicio = LocalDate.of(2026, 1, 1);
+        var fim = LocalDate.of(2026, 1, 31);
+        when(repository.buscarPorDataEntrega(inicio, fim, "C1")).thenReturn(List.of());
+
+        mockMvc.perform(get("/api/ops/a-custear")
+                        .param("dataEntregaInicio", "2026-01-01")
+                        .param("dataEntregaFim", "2026-01-31")
+                        .param("codigoComponente", "C1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data").isEmpty());
+    }
+
+    @Test
+    void retornaComponentesDaOp() throws Exception {
+        when(repository.buscarComponentes(290249))
+                .thenReturn(List.of(new ComponenteOp(1, "C1", "001", "Componente 1")));
+
+        mockMvc.perform(get("/api/ops/290249/componentes"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].codigoComponente").value("C1"))
+                .andExpect(jsonPath("$.data[0].descricao").value("Componente 1"));
+    }
+
+    @Test
+    void rejeitaNumeroDeOpNaoNumerico() throws Exception {
+        mockMvc.perform(get("/api/ops/abc/componentes")).andExpect(status().isBadRequest());
     }
 }

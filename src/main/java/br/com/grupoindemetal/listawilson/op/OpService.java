@@ -13,13 +13,26 @@ public class OpService {
         this.repository = repository;
     }
 
-    public List<OpACustear> buscarACustear(LocalDate dataEntregaInicio, LocalDate dataEntregaFim) {
+    /** {@code codigoComponente} é opcional; em branco equivale a não filtrar. */
+    public List<OpACustear> buscarACustear(LocalDate dataEntregaInicio, LocalDate dataEntregaFim,
+            String codigoComponente) {
         if (dataEntregaInicio == null || dataEntregaFim == null) {
             throw new IllegalArgumentException("Informe o período de data de entrega.");
         }
         if (dataEntregaInicio.isAfter(dataEntregaFim)) {
             throw new IllegalArgumentException("A data inicial não pode ser maior que a data final.");
         }
-        return repository.buscarPorDataEntrega(dataEntregaInicio, dataEntregaFim);
+        return repository.buscarPorDataEntrega(dataEntregaInicio, dataEntregaFim, normalizar(codigoComponente));
+    }
+
+    public List<ComponenteOp> buscarComponentes(long numeroOp) {
+        if (numeroOp <= 0) {
+            throw new IllegalArgumentException("Número da OP inválido.");
+        }
+        return repository.buscarComponentes(numeroOp);
+    }
+
+    private static String normalizar(String texto) {
+        return texto == null || texto.isBlank() ? null : texto.trim();
     }
 }

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Alert } from 'react-bootstrap'
-import { buscarOpsACustear, type OpACustear } from '../api/ops'
-import FiltroPeriodoEntrega from '../components/FiltroPeriodoEntrega'
+import { buscarOpsACustear, type FiltrosOps, type OpACustear } from '../api/ops'
+import FiltroOps from '../components/FiltroOps'
 import TabelaOps from '../components/TabelaOps'
 
 export default function OpsACustearPage() {
@@ -9,11 +9,11 @@ export default function OpsACustearPage() {
   const [carregando, setCarregando] = useState(false)
   const [erro, setErro] = useState('')
 
-  async function buscar(dataInicio: string, dataFim: string) {
+  async function buscar(filtros: FiltrosOps) {
     setCarregando(true)
     setErro('')
     try {
-      setOps(await buscarOpsACustear(dataInicio, dataFim))
+      setOps(await buscarOpsACustear(filtros))
     } catch (e) {
       setOps(null)
       setErro(e instanceof Error ? e.message : 'Erro ao buscar OPs.')
@@ -25,7 +25,7 @@ export default function OpsACustearPage() {
   return (
     <>
       <h1 className="h3 mb-4">OPs a custear</h1>
-      <FiltroPeriodoEntrega carregando={carregando} onBuscar={buscar} />
+      <FiltroOps carregando={carregando} onBuscar={buscar} />
       <div className="mt-4">
         {erro && <Alert variant="danger">{erro}</Alert>}
         {ops && ops.length === 0 && <Alert variant="info">Nenhuma OP encontrada no período.</Alert>}

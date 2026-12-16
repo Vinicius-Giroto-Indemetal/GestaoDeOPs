@@ -21,29 +21,44 @@ class OpServiceTest {
         var inicio = LocalDate.of(2026, 1, 1);
         var fim = LocalDate.of(2026, 1, 31);
         var op = new OpACustear(1, 2, inicio, "P1", "Produto", 3, "Cliente");
-        when(repository.buscarPorDataEntrega(inicio, fim)).thenReturn(List.of(op));
+        when(repository.buscarPorDataEntrega(inicio, fim, null)).thenReturn(List.of(op));
 
-        assertEquals(List.of(op), service.buscarACustear(inicio, fim));
-        verify(repository).buscarPorDataEntrega(inicio, fim);
+        assertEquals(List.of(op), service.buscarACustear(inicio, fim, null));
+        verify(repository).buscarPorDataEntrega(inicio, fim, null);
     }
 
     @Test
     void aceitaPeriodoDeUmUnicoDia() {
         var dia = LocalDate.of(2026, 1, 10);
-        service.buscarACustear(dia, dia);
-        verify(repository).buscarPorDataEntrega(dia, dia);
+        service.buscarACustear(dia, dia, null);
+        verify(repository).buscarPorDataEntrega(dia, dia, null);
     }
 
     @Test
     void rejeitaDataInicialMaiorQueFinal() {
         assertThrows(IllegalArgumentException.class,
-                () -> service.buscarACustear(LocalDate.of(2026, 2, 1), LocalDate.of(2026, 1, 1)));
+                () -> service.buscarACustear(LocalDate.of(2026, 2, 1), LocalDate.of(2026, 1, 1), null));
+        verifyNoInteractions(repository);
+    }
+
+    @Test
+    void normalizaCodigoDoComponente() {
+        var dia = LocalDate.of(2026, 1, 10);
+        service.buscarACustear(dia, dia, "  C1 ");
+        service.buscarACustear(dia, dia, "   ");
+        verify(repository).buscarPorDataEntrega(dia, dia, "C1");
+        verify(repository).buscarPorDataEntrega(dia, dia, null);
+    }
+
+    @Test
+    void rejeitaNumeroDeOpInvalidoAoBuscarComponentes() {
+        assertThrows(IllegalArgumentException.class, () -> service.buscarComponentes(0));
         verifyNoInteractions(repository);
     }
 
     @Test
     void rejeitaPeriodoIncompleto() {
-        assertThrows(IllegalArgumentException.class, () -> service.buscarACustear(null, LocalDate.now()));
-        assertThrows(IllegalArgumentException.class, () -> service.buscarACustear(LocalDate.now(), null));
+        assertThrows(IllegalArgumentException.class, () -> service.buscarACustear(null, LocalDate.now(), null));
+        assertThrows(IllegalArgumentException.class, () -> service.buscarACustear(LocalDate.now(), null, null));
     }
 }

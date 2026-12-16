@@ -8,6 +8,24 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+const OP = {
+  numeroOp: 1,
+  numeroPedido: 100,
+  dataEntrega: '2026-01-20',
+  codigoProduto: 'P1',
+  descricaoProduto: 'Produto 1',
+  codigoCliente: 10,
+  nomeCliente: 'Cliente 10',
+}
+
+function simularApi(respostas: Record<string, unknown>, status = 200) {
+  return vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
+    const data = respostas[String(url).split('?')[0]] ?? []
+    const body = status === 200 ? { status: 'success', message: null, data } : data
+    return new Response(JSON.stringify(body), { status })
+  })
+}
+
 function renderizar() {
   render(
     <MemoryRouter>
@@ -21,29 +39,15 @@ function preencherPeriodo(inicio: string, fim: string) {
   fireEvent.change(screen.getByLabelText('Entrega até'), { target: { value: fim } })
 }
 
+function buscar() {
+  fireEvent.click(screen.getByRole('button', { name: 'Buscar' }))
+}
+
 it('busca OPs pelo período de entrega e exibe o resultado', async () => {
-  const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-    new Response(
-      JSON.stringify({
-        status: 'success',
-        message: null,
-        data: [
-          {
-            numeroOp: 1,
-            numeroPedido: 100,
-            dataEntrega: '2026-01-20',
-            codigoProduto: 'P1',
-            descricaoProduto: 'Produto 1',
-            codigoCliente: 10,
-            nomeCliente: 'Cliente 10',
-          },
-        ],
-      }),
-    ),
-  )
+  const fetchMock = simularApi({ '/api/ops/a-custear': [OP] })
   renderizar()
   preencherPeriodo('2026-01-01', '2026-01-31')
-  fireEvent.click(screen.getByRole('button', { name: 'Buscar' }))
+  buscar()
 
   expect(await screen.findByText('20/01/2026')).toBeTruthy()
   expect(screen.getByText('10 - Cliente 10')).toBeTruthy()
@@ -52,26 +56,56 @@ it('busca OPs pelo período de entrega e exibe o resultado', async () => {
   )
 })
 
-it('exibe mensagem quando não há OPs', async () => {
-  vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-    new Response(JSON.stringify({ status: 'success', message: null, data: [] })),
-  )
+it('envia o filtro de componente quando preenchido', async () => {
+  const fetchMock = simularApi({ '/api/ops/a-custear': [OP] })
   renderizar()
   preencherPeriodo('2026-01-01', '2026-01-31')
-  fireEvent.click(screen.getByRole('button', { name: 'Buscar' }))
+  fireEvent.change(screen.getByLabelText('Componente (opcional)'), { target: { value: ' 01.010.00037 ' } })
+  buscar()
+
+  await screen.findByText('20/01/2026')
+  expect(String(fetchMock.mock.calls[0][0])).toBe(
+    '/api/ops/a-custear?dataEntregaInicio=2026-01-01&dataEntregaFim=2026-01-31&codigoComponente=01.010.00037',
+  )
+})
+
+it('exibe os componentes da OP ao expandir a linha', async () => {
+  simularApi({
+    '/api/ops/a-custear': [OP],
+    '/api/ops/1/componentes': [
+      { sequencia: 1, codigoComponente: '01.010.00037', derivacao: '330', descricao: 'FASSON PP' },
+    ],
+  })
+  renderizar()
+  preencherPeriodo('2026-01-01', '2026-01-31')
+  buscar()
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Componentes' }))
+  expect(await screen.findByText('FASSON PP')).toBeTruthy()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Ocultar' }))
+  expect(screen.queryByText('FASSON PP')).toBeNull()
+})
+
+it('exibe mensagem quando não há OPs', async () => {
+  simularApi({ '/api/ops/a-custear': [] })
+  renderizar()
+  preencherPeriodo('2026-01-01', '2026-01-31')
+  buscar()
 
   expect(await screen.findByText('Nenhuma OP encontrada no período.')).toBeTruthy()
 })
 
 it('exibe a mensagem de erro da API', async () => {
-  vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-    new Response(JSON.stringify({ status: 'error', message: 'Erro interno do servidor', data: null }), {
-      status: 500,
-    }),
+  vi.spyOn(globalThis, 'fetch').mockImplementation(
+    async () =>
+      new Response(JSON.stringify({ status: 'error', message: 'Erro interno do servidor', data: null }), {
+        status: 500,
+      }),
   )
   renderizar()
   preencherPeriodo('2026-01-01', '2026-01-31')
-  fireEvent.click(screen.getByRole('button', { name: 'Buscar' }))
+  buscar()
 
   expect(await screen.findByText('Erro interno do servidor')).toBeTruthy()
 })

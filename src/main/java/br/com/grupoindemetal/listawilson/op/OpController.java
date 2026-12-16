@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.util.List;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -22,7 +23,13 @@ public class OpController {
     @GetMapping("/a-custear")
     public ApiResponse<List<OpACustear>> buscarACustear(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataEntregaInicio,
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataEntregaFim) {
-        return ApiResponse.ok(service.buscarACustear(dataEntregaInicio, dataEntregaFim));
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataEntregaFim,
+            @RequestParam(required = false) String codigoComponente) {
+        return ApiResponse.ok(service.buscarACustear(dataEntregaInicio, dataEntregaFim, codigoComponente));
+    }
+
+    @GetMapping("/{numeroOp}/componentes")
+    public ApiResponse<List<ComponenteOp>> buscarComponentes(@PathVariable long numeroOp) {
+        return ApiResponse.ok(service.buscarComponentes(numeroOp));
     }
 }

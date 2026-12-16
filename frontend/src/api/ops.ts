@@ -10,7 +10,24 @@ export interface OpACustear {
   nomeCliente: string
 }
 
-export const buscarOpsACustear = (dataEntregaInicio: string, dataEntregaFim: string) =>
-  get<OpACustear[]>(
-    `/api/ops/a-custear?${new URLSearchParams({ dataEntregaInicio, dataEntregaFim })}`,
-  )
+export interface ComponenteOp {
+  sequencia: number
+  codigoComponente: string
+  derivacao: string
+  descricao: string
+}
+
+export interface FiltrosOps {
+  dataEntregaInicio: string
+  dataEntregaFim: string
+  codigoComponente: string // vazio = sem filtro
+}
+
+export function buscarOpsACustear({ dataEntregaInicio, dataEntregaFim, codigoComponente }: FiltrosOps) {
+  const params = new URLSearchParams({ dataEntregaInicio, dataEntregaFim })
+  if (codigoComponente.trim()) params.set('codigoComponente', codigoComponente.trim())
+  return get<OpACustear[]>(`/api/ops/a-custear?${params}`)
+}
+
+export const buscarComponentesDaOp = (numeroOp: number) =>
+  get<ComponenteOp[]>(`/api/ops/${numeroOp}/componentes`)
