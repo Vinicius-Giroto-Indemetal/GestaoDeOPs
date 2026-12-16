@@ -1,0 +1,28 @@
+package br.com.grupoindemetal.listawilson.op;
+
+import br.com.grupoindemetal.listawilson.common.response.ApiResponse;
+import java.time.LocalDate;
+import java.util.List;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/ops")
+public class OpController {
+
+    private final OpService service;
+
+    public OpController(OpService service) {
+        this.service = service;
+    }
+
+    @GetMapping("/a-custear")
+    public ApiResponse<List<OpACustear>> buscarACustear(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataEntregaInicio,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataEntregaFim) {
+        return ApiResponse.ok(service.buscarACustear(dataEntregaInicio, dataEntregaFim));
+    }
+}

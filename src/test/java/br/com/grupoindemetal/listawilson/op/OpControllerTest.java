@@ -1,0 +1,75 @@
+package br.com.grupoindemetal.listawilson.op;
+
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.time.LocalDate;
+import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
+
+@SpringBootTest
+class OpControllerTest {
+
+    @Autowired
+    private WebApplicationContext context;
+
+    @MockitoBean
+    private OpRepository repository;
+
+    private MockMvc mockMvc;
+
+    @BeforeEach
+    void setUp() {
+        mockMvc = MockMvcBuilders.webAppContextSetup(context).build();
+    }
+
+    @Test
+    void retornaOpsDoPeriodo() throws Exception {
+        var inicio = LocalDate.of(2026, 1, 1);
+        var fim = LocalDate.of(2026, 1, 31);
+        when(repository.buscarPorDataEntrega(inicio, fim))
+                .thenReturn(List.of(new OpACustear(1, 100, inicio, "P1", "Produto 1", 10, "Cliente 10")));
+
+        mockMvc.perform(get("/api/ops/a-custear")
+                        .param("dataEntregaInicio", "2026-01-01")
+                        .param("dataEntregaFim", "2026-01-31"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("success"))
+                .andExpect(jsonPath("$.data[0].numeroOp").value(1))
+                .andExpect(jsonPath("$.data[0].dataEntrega").value("2026-01-01"))
+                .andExpect(jsonPath("$.data[0].nomeCliente").value("Cliente 10"));
+    }
+
+    @Test
+    void exigeAsDuasDatas() throws Exception {
+        mockMvc.perform(get("/api/ops/a-custear").param("dataEntregaInicio", "2026-01-01"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value("error"));
+    }
+
+    @Test
+    void rejeitaDataInvalida() throws Exception {
+        mockMvc.perform(get("/api/ops/a-custear")
+                        .param("dataEntregaInicio", "01/01/2026")
+                        .param("dataEntregaFim", "2026-01-31"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void rejeitaPeriodoInvertido() throws Exception {
+        mockMvc.perform(get("/api/ops/a-custear")
+                        .param("dataEntregaInicio", "2026-02-01")
+                        .param("dataEntregaFim", "2026-01-31"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("A data inicial não pode ser maior que a data final."));
+    }
+}

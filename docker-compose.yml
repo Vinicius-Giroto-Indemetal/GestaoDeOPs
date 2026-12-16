@@ -5,6 +5,8 @@ services:
     restart: always
     volumes:
       - ./logs:/app/logs
+    env_file:
+      - .env
     environment:
       - SERVER_PORT=${SERVER_PORT:-8080}
       - LOG_FILE=/app/logs/listawilson.log

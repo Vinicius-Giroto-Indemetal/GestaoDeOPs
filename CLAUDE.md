@@ -6,7 +6,8 @@ Organiza a lista de O.Ps a custear. Backend e frontend separados; idioma do cód
 - **Backend** (raiz): Java 25, Spring Boot 4.1.0, Maven (`./mvnw`), pacote `br.com.grupoindemetal.listawilson`.
 - **Frontend** (`frontend/`): React 18 + TypeScript, Vite, React Bootstrap, React Router, Vitest.
 - **Deploy**: Docker (`docker-compose.yml`); nginx serve o front e faz proxy de `/api/` ao backend.
-- Banco de dados: ainda não definido (sem JDBC/JPA no `pom.xml` até decidirmos).
+- **Banco de dados**: Oracle (Sapiens), configurado em `application.properties` (`spring.datasource.*`). Uso **somente para consulta** (SELECT): nunca fazer INSERT/UPDATE/DELETE/DDL nele. Acesso via `JdbcClient` (SQL com parâmetros nomeados, nunca concatenado). Testes usam H2 em modo Oracle (`src/test/resources`: `schema.sql` com as tabelas mínimas).
+- **Senha do banco** em `.env` (`DB_PASSWORD`, não versionado; modelo em `.env.example`).
 
 ## Comandos
 - Backend: `./mvnw spring-boot:run` · `./mvnw test`
@@ -27,4 +28,6 @@ Organiza a lista de O.Ps a custear. Backend e frontend separados; idioma do cód
 - Commits pequenos e focados, mensagens em português no imperativo.
 
 ## Convenções definidas ao longo do projeto
-<!-- Acrescentar aqui conforme formos decidindo. -->
+- Alterações no SQL de consulta (otimização, filtros, joins) só depois de combinar com o Vinicius; o SQL base veio do Sapiens e deve ser mantido fiel.
+- Datas na API em ISO (`yyyy-MM-dd`); no front, exibir `dd/MM/yyyy` sem passar por `Date` (evita fuso).
+- Front: formulário com validação nativa (`required`) + validação de regra (ex.: período) antes de chamar a API.
