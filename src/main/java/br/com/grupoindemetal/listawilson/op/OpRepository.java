@@ -67,8 +67,6 @@ public class OpRepository {
 
     private static final String FILTRO_LARGURA = "and (" + LARGURA_MATERIAL + ") = :larguraMaterial\n";
 
-    private static final String ORDENACAO = "order by ipd.datent";
-
     private static final String SQL_COMPONENTES_DA_OP = """
             select
                 cmo.seqcmp, cmo.codcmp, cmo.codder, pro.despro
@@ -89,15 +87,17 @@ public class OpRepository {
         this.jdbc = jdbc;
     }
 
-    /** Filtros opcionais: {@code codigoComponente} e {@code larguraMaterial} nulos não filtram. */
+    /**
+     * Filtros opcionais: {@code codigoComponente} e {@code larguraMaterial} nulos não filtram.
+     * O resultado vem sem ordenação definida; quem ordena é o front.
+     */
     public List<OpACustear> buscarPorDataEntrega(LocalDate dataInicio, LocalDate dataFim,
             String codigoComponente, BigDecimal larguraMaterial) {
         boolean filtraComponente = codigoComponente != null;
         boolean filtraLargura = larguraMaterial != null;
         String sql = SQL_OPS_A_CUSTEAR
                 + (filtraComponente ? FILTRO_COMPONENTE : "")
-                + (filtraLargura ? FILTRO_LARGURA : "")
-                + ORDENACAO;
+                + (filtraLargura ? FILTRO_LARGURA : "");
 
         var consulta = jdbc.sql(sql)
                 .param("empresa", EMPRESA)

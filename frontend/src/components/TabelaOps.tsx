@@ -1,10 +1,20 @@
-import { Fragment, useState } from 'react'
+import { Fragment, useMemo, useState } from 'react'
 import { Button, Table } from 'react-bootstrap'
 import type { OpACustear } from '../api/ops'
 import { formatarData } from '../utils/formatarData'
+import { ordenarOps, proximaOrdenacao, type CampoOrdenacao, type Ordenacao } from '../utils/ordenarOps'
 import ComponentesDaOp from './ComponentesDaOp'
 
 const formatarLargura = (valor: number) => valor.toLocaleString('pt-BR', { maximumFractionDigits: 2 })
+
+const COLUNAS: { campo: CampoOrdenacao; titulo: string; className?: string }[] = [
+  { campo: 'numeroOp', titulo: 'OP' },
+  { campo: 'numeroPedido', titulo: 'Pedido' },
+  { campo: 'dataEntrega', titulo: 'Entrega' },
+  { campo: 'produto', titulo: 'Produto' },
+  { campo: 'cliente', titulo: 'Cliente' },
+  { campo: 'larguraMaterial', titulo: 'Largura (mm)', className: 'text-end' },
+]
 
 function LinhaOp({ op }: { op: OpACustear }) {
   const [aberta, setAberta] = useState(false)
@@ -40,21 +50,41 @@ function LinhaOp({ op }: { op: OpACustear }) {
 }
 
 export default function TabelaOps({ ops }: { ops: OpACustear[] }) {
+  const [ordenacao, setOrdenacao] = useState<Ordenacao>(null)
+  const opsOrdenadas = useMemo(() => ordenarOps(ops, ordenacao), [ops, ordenacao])
+
+  function indicador(campo: CampoOrdenacao) {
+    if (ordenacao?.campo === campo) return ordenacao.direcao === 'asc' ? ' ▲' : ' ▼'
+    if (!ordenacao && campo === 'dataEntrega') return <span className="text-muted"> ▲</span>
+    return null
+  }
+
+  function ariaSort(campo: CampoOrdenacao) {
+    if (ordenacao?.campo !== campo) return undefined
+    return ordenacao.direcao === 'asc' ? 'ascending' : 'descending'
+  }
+
   return (
     <Table striped hover responsive size="sm">
       <thead>
         <tr>
-          <th>OP</th>
-          <th>Pedido</th>
-          <th>Entrega</th>
-          <th>Produto</th>
-          <th>Cliente</th>
-          <th className="text-end">Largura (mm)</th>
+          {COLUNAS.map(({ campo, titulo, className }) => (
+            <th key={campo} className={className} aria-sort={ariaSort(campo)}>
+              <button
+                type="button"
+                className="btn btn-link p-0 text-reset text-decoration-none fw-bold"
+                onClick={() => setOrdenacao(proximaOrdenacao(ordenacao, campo))}
+              >
+                {titulo}
+                {indicador(campo)}
+              </button>
+            </th>
+          ))}
           <th />
         </tr>
       </thead>
       <tbody>
-        {ops.map((op) => (
+        {opsOrdenadas.map((op) => (
           <LinhaOp key={`${op.numeroOp}-${op.numeroPedido}`} op={op} />
         ))}
       </tbody>

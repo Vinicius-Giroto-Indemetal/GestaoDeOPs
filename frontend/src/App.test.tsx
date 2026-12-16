@@ -83,6 +83,35 @@ it('envia a largura do material e exibe a coluna de largura', async () => {
   )
 })
 
+it('ordena pela tabela: entrega por padrão e ciclo crescente, decrescente, padrão ao clicar na coluna', async () => {
+  simularApi({
+    '/api/ops/a-custear': [
+      { ...OP, numeroOp: 1, dataEntrega: '2026-01-20', larguraMaterial: 300 },
+      { ...OP, numeroOp: 2, dataEntrega: '2026-01-05', larguraMaterial: 500 },
+      { ...OP, numeroOp: 3, dataEntrega: '2026-01-10', larguraMaterial: 100 },
+    ],
+  })
+  renderizar()
+  preencherPeriodo('2026-01-01', '2026-01-31')
+  buscar()
+  await screen.findByText('20/01/2026')
+
+  const ordemDasOps = () =>
+    screen
+      .getAllByRole('row')
+      .slice(1)
+      .map((linha) => linha.querySelector('td')!.textContent)
+  const cabecalho = () => screen.getByRole('button', { name: /Largura \(mm\)/ })
+
+  expect(ordemDasOps()).toEqual(['2', '3', '1']) // padrão: entrega crescente
+  fireEvent.click(cabecalho())
+  expect(ordemDasOps()).toEqual(['3', '1', '2']) // largura crescente
+  fireEvent.click(cabecalho())
+  expect(ordemDasOps()).toEqual(['2', '1', '3']) // largura decrescente
+  fireEvent.click(cabecalho())
+  expect(ordemDasOps()).toEqual(['2', '3', '1']) // volta ao padrão
+})
+
 it('exibe os componentes da OP ao expandir a linha', async () => {
   simularApi({
     '/api/ops/a-custear': [OP],
