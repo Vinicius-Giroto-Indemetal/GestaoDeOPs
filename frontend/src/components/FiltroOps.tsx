@@ -12,19 +12,20 @@ export default function FiltroOps({ carregando, onBuscar }: Props) {
   const [dataEntregaInicio, setDataEntregaInicio] = useState('')
   const [dataEntregaFim, setDataEntregaFim] = useState('')
   const [codigoComponente, setCodigoComponente] = useState('')
+  const [larguraMaterial, setLarguraMaterial] = useState('')
 
   const periodoInvalido =
     dataEntregaInicio !== '' && dataEntregaFim !== '' && dataEntregaInicio > dataEntregaFim
 
   function enviar(e: FormEvent) {
     e.preventDefault()
-    if (!periodoInvalido) onBuscar({ dataEntregaInicio, dataEntregaFim, codigoComponente })
+    if (!periodoInvalido) onBuscar({ dataEntregaInicio, dataEntregaFim, codigoComponente, larguraMaterial })
   }
 
   return (
     <Form onSubmit={enviar}>
       <Row className="g-3 align-items-end">
-        <Col xs={12} sm={6} md={3}>
+        <Col xs={12} sm={6} md={2}>
           <Form.Group controlId="dataInicio">
             <Form.Label>Entrega de</Form.Label>
             <Form.Control
@@ -35,7 +36,7 @@ export default function FiltroOps({ carregando, onBuscar }: Props) {
             />
           </Form.Group>
         </Col>
-        <Col xs={12} sm={6} md={3}>
+        <Col xs={12} sm={6} md={2}>
           <Form.Group controlId="dataFim">
             <Form.Label>Entrega até</Form.Label>
             <Form.Control
@@ -50,7 +51,7 @@ export default function FiltroOps({ carregando, onBuscar }: Props) {
             </Form.Control.Feedback>
           </Form.Group>
         </Col>
-        <Col xs={12} sm={6} md={4}>
+        <Col xs={12} sm={6} md={3}>
           <Form.Group controlId="codigoComponente">
             <Form.Label>Componente (opcional)</Form.Label>
             <Form.Control
@@ -60,6 +61,18 @@ export default function FiltroOps({ carregando, onBuscar }: Props) {
               maxLength={12}
               value={codigoComponente}
               onChange={(e) => setCodigoComponente(mascararComponente(e.target.value))}
+            />
+          </Form.Group>
+        </Col>
+        <Col xs={12} sm={6} md={3}>
+          <Form.Group controlId="larguraMaterial">
+            <Form.Label>Largura do material (mm)</Form.Label>
+            <Form.Control
+              type="number"
+              min={0}
+              step="any"
+              value={larguraMaterial}
+              onChange={(e) => setLarguraMaterial(e.target.value)}
             />
           </Form.Group>
         </Col>

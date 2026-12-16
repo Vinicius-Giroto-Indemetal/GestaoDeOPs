@@ -1,5 +1,6 @@
 package br.com.grupoindemetal.listawilson.op;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import org.springframework.stereotype.Service;
@@ -13,16 +14,20 @@ public class OpService {
         this.repository = repository;
     }
 
-    /** {@code codigoComponente} é opcional; em branco equivale a não filtrar. */
+    /** Componente e largura do material são opcionais; ausentes (ou componente em branco) não filtram. */
     public List<OpACustear> buscarACustear(LocalDate dataEntregaInicio, LocalDate dataEntregaFim,
-            String codigoComponente) {
+            String codigoComponente, BigDecimal larguraMaterial) {
         if (dataEntregaInicio == null || dataEntregaFim == null) {
             throw new IllegalArgumentException("Informe o período de data de entrega.");
         }
         if (dataEntregaInicio.isAfter(dataEntregaFim)) {
             throw new IllegalArgumentException("A data inicial não pode ser maior que a data final.");
         }
-        return repository.buscarPorDataEntrega(dataEntregaInicio, dataEntregaFim, normalizar(codigoComponente));
+        if (larguraMaterial != null && larguraMaterial.signum() <= 0) {
+            throw new IllegalArgumentException("A largura do material deve ser maior que zero.");
+        }
+        return repository.buscarPorDataEntrega(dataEntregaInicio, dataEntregaFim,
+                normalizar(codigoComponente), larguraMaterial);
     }
 
     public List<ComponenteOp> buscarComponentes(long numeroOp) {

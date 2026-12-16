@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -36,8 +37,8 @@ class OpControllerTest {
     void retornaOpsDoPeriodo() throws Exception {
         var inicio = LocalDate.of(2026, 1, 1);
         var fim = LocalDate.of(2026, 1, 31);
-        when(repository.buscarPorDataEntrega(inicio, fim, null))
-                .thenReturn(List.of(new OpACustear(1, 100, inicio, "P1", "Produto 1", 10, "Cliente 10")));
+        when(repository.buscarPorDataEntrega(inicio, fim, null, null))
+                .thenReturn(List.of(new OpACustear(1, 100, inicio, "P1", "Produto 1", 10, "Cliente 10", new BigDecimal("330"))));
 
         mockMvc.perform(get("/api/ops/a-custear")
                         .param("dataEntregaInicio", "2026-01-01")
@@ -46,7 +47,8 @@ class OpControllerTest {
                 .andExpect(jsonPath("$.status").value("success"))
                 .andExpect(jsonPath("$.data[0].numeroOp").value(1))
                 .andExpect(jsonPath("$.data[0].dataEntrega").value("2026-01-01"))
-                .andExpect(jsonPath("$.data[0].nomeCliente").value("Cliente 10"));
+                .andExpect(jsonPath("$.data[0].nomeCliente").value("Cliente 10"))
+                .andExpect(jsonPath("$.data[0].larguraMaterial").value(330));
     }
 
     @Test
@@ -76,7 +78,7 @@ class OpControllerTest {
     void repassaOFiltroDeComponente() throws Exception {
         var inicio = LocalDate.of(2026, 1, 1);
         var fim = LocalDate.of(2026, 1, 31);
-        when(repository.buscarPorDataEntrega(inicio, fim, "C1")).thenReturn(List.of());
+        when(repository.buscarPorDataEntrega(inicio, fim, "C1", null)).thenReturn(List.of());
 
         mockMvc.perform(get("/api/ops/a-custear")
                         .param("dataEntregaInicio", "2026-01-01")
@@ -100,5 +102,28 @@ class OpControllerTest {
     @Test
     void rejeitaNumeroDeOpNaoNumerico() throws Exception {
         mockMvc.perform(get("/api/ops/abc/componentes")).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void repassaALarguraDoMaterial() throws Exception {
+        var inicio = LocalDate.of(2026, 1, 1);
+        var fim = LocalDate.of(2026, 1, 31);
+        when(repository.buscarPorDataEntrega(inicio, fim, null, new BigDecimal("330.5"))).thenReturn(List.of());
+
+        mockMvc.perform(get("/api/ops/a-custear")
+                        .param("dataEntregaInicio", "2026-01-01")
+                        .param("dataEntregaFim", "2026-01-31")
+                        .param("larguraMaterial", "330.5"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data").isEmpty());
+    }
+
+    @Test
+    void rejeitaLarguraDoMaterialNaoNumerica() throws Exception {
+        mockMvc.perform(get("/api/ops/a-custear")
+                        .param("dataEntregaInicio", "2026-01-01")
+                        .param("dataEntregaFim", "2026-01-31")
+                        .param("larguraMaterial", "abc"))
+                .andExpect(status().isBadRequest());
     }
 }

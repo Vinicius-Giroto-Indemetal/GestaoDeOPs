@@ -4,6 +4,8 @@ import type { OpACustear } from '../api/ops'
 import { formatarData } from '../utils/formatarData'
 import ComponentesDaOp from './ComponentesDaOp'
 
+const formatarLargura = (valor: number) => valor.toLocaleString('pt-BR', { maximumFractionDigits: 2 })
+
 function LinhaOp({ op }: { op: OpACustear }) {
   const [aberta, setAberta] = useState(false)
 
@@ -19,6 +21,7 @@ function LinhaOp({ op }: { op: OpACustear }) {
         <td>
           {op.codigoCliente} - {op.nomeCliente}
         </td>
+        <td className="text-end">{formatarLargura(op.larguraMaterial)}</td>
         <td>
           <Button size="sm" variant="outline-secondary" onClick={() => setAberta(!aberta)}>
             {aberta ? 'Ocultar' : 'Componentes'}
@@ -27,7 +30,7 @@ function LinhaOp({ op }: { op: OpACustear }) {
       </tr>
       {aberta && (
         <tr>
-          <td colSpan={6} className="bg-light">
+          <td colSpan={7} className="bg-light">
             <ComponentesDaOp numeroOp={op.numeroOp} />
           </td>
         </tr>
@@ -46,6 +49,7 @@ export default function TabelaOps({ ops }: { ops: OpACustear[] }) {
           <th>Entrega</th>
           <th>Produto</th>
           <th>Cliente</th>
+          <th className="text-end">Largura (mm)</th>
           <th />
         </tr>
       </thead>

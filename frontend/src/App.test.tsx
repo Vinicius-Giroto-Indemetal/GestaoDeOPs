@@ -16,6 +16,7 @@ const OP = {
   descricaoProduto: 'Produto 1',
   codigoCliente: 10,
   nomeCliente: 'Cliente 10',
+  larguraMaterial: 330,
 }
 
 function simularApi(respostas: Record<string, unknown>, status = 200) {
@@ -66,6 +67,19 @@ it('envia o filtro de componente quando preenchido', async () => {
   await screen.findByText('20/01/2026')
   expect(String(fetchMock.mock.calls[0][0])).toBe(
     '/api/ops/a-custear?dataEntregaInicio=2026-01-01&dataEntregaFim=2026-01-31&codigoComponente=01.010.00037',
+  )
+})
+
+it('envia a largura do material e exibe a coluna de largura', async () => {
+  const fetchMock = simularApi({ '/api/ops/a-custear': [{ ...OP, larguraMaterial: 330.5 }] })
+  renderizar()
+  preencherPeriodo('2026-01-01', '2026-01-31')
+  fireEvent.change(screen.getByLabelText('Largura do material (mm)'), { target: { value: '330.5' } })
+  buscar()
+
+  expect(await screen.findByText('330,5')).toBeTruthy()
+  expect(String(fetchMock.mock.calls[0][0])).toBe(
+    '/api/ops/a-custear?dataEntregaInicio=2026-01-01&dataEntregaFim=2026-01-31&larguraMaterial=330.5',
   )
 })
 

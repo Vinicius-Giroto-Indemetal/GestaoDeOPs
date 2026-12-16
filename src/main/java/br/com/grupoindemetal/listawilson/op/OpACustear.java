@@ -1,5 +1,6 @@
 package br.com.grupoindemetal.listawilson.op;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /** OP liberada que aparece na lista de custeio, com dados do pedido, produto e cliente. */
@@ -10,5 +11,6 @@ public record OpACustear(
         String codigoProduto,
         String descricaoProduto,
         long codigoCliente,
-        String nomeCliente) {
+        String nomeCliente,
+        BigDecimal larguraMaterial) {
 }
