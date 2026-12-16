@@ -1,0 +1,27 @@
+services:
+  backend:
+    build: .
+    container_name: listawilson-backend
+    restart: always
+    volumes:
+      - ./logs:/app/logs
+    environment:
+      - SERVER_PORT=${SERVER_PORT:-8080}
+      - LOG_FILE=/app/logs/listawilson.log
+    networks:
+      - listawilson-net
+
+  frontend:
+    build: ./frontend
+    container_name: listawilson-frontend
+    restart: always
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    networks:
+      - listawilson-net
+
+networks:
+  listawilson-net:
+    driver: bridge

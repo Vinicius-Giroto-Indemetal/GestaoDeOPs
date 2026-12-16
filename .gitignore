@@ -1,0 +1,11 @@
+target/
+node_modules/
+dist/
+logs/*.log
+.idea/
+*.iml
+.vscode/
+.env
+.env.*
+!.env.example
+HELP.md
