@@ -28,7 +28,7 @@ export default function OpsACustearPage() {
       <FiltroOps carregando={carregando} onBuscar={buscar} />
       <div className="mt-4">
         {erro && <Alert variant="danger">{erro}</Alert>}
-        {ops && ops.length === 0 && <Alert variant="info">Nenhuma OP encontrada no período.</Alert>}
+        {ops && ops.length === 0 && <Alert variant="info">Nenhuma OP encontrada.</Alert>}
         {ops && ops.length > 0 && (
           <>
             <p className="text-muted">{ops.length} OP(s) encontrada(s)</p>

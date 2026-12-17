@@ -112,6 +112,34 @@ it('ordena pela tabela: entrega por padrão e ciclo crescente, decrescente, padr
   expect(ordemDasOps()).toEqual(['2', '3', '1']) // volta ao padrão
 })
 
+it('busca por número da OP sem exigir o período de entrega', async () => {
+  const fetchMock = simularApi({ '/api/ops/a-custear': [OP] })
+  renderizar()
+  fireEvent.change(screen.getByLabelText('Nº da OP'), { target: { value: '29a02' } })
+  buscar()
+
+  expect(await screen.findByText('20/01/2026')).toBeTruthy()
+  expect(String(fetchMock.mock.calls[0][0])).toBe('/api/ops/a-custear?numeroOp=2902')
+})
+
+it('sem número da OP o período continua obrigatório', async () => {
+  const fetchMock = vi.spyOn(globalThis, 'fetch')
+  renderizar()
+  buscar()
+
+  expect((screen.getByLabelText('Entrega de') as HTMLInputElement).required).toBe(true)
+  await waitFor(() => expect(fetchMock).not.toHaveBeenCalled())
+})
+
+it('com número da OP e uma data preenchida, exige a outra data', () => {
+  renderizar()
+  fireEvent.change(screen.getByLabelText('Nº da OP'), { target: { value: '1' } })
+  expect((screen.getByLabelText('Entrega de') as HTMLInputElement).required).toBe(false)
+
+  fireEvent.change(screen.getByLabelText('Entrega de'), { target: { value: '2026-01-01' } })
+  expect((screen.getByLabelText('Entrega até') as HTMLInputElement).required).toBe(true)
+})
+
 it('exibe os componentes da OP ao expandir a linha', async () => {
   simularApi({
     '/api/ops/a-custear': [OP],
@@ -136,7 +164,7 @@ it('exibe mensagem quando não há OPs', async () => {
   preencherPeriodo('2026-01-01', '2026-01-31')
   buscar()
 
-  expect(await screen.findByText('Nenhuma OP encontrada no período.')).toBeTruthy()
+  expect(await screen.findByText('Nenhuma OP encontrada.')).toBeTruthy()
 })
 
 it('exibe a mensagem de erro da API', async () => {

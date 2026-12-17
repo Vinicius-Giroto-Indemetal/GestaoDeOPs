@@ -41,7 +41,7 @@ class OpRepositoryTest {
     void retornaOpLiberadaDentroDoPeriodoComDadosDePedidoProdutoECliente() {
         inserirOp(1, "L", "2026-01-20");
 
-        var resultado = repository.buscarPorDataEntrega(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31), null, null);
+        var resultado = buscar(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31), null, null);
 
         assertEquals(1, resultado.size());
         var op = resultado.get(0);
@@ -52,15 +52,15 @@ class OpRepositoryTest {
     void ignoraOpNaoLiberadaEForaDoPeriodo() {
         inserirOp(5, "A", "2026-01-20");
 
-        assertTrue(repository.buscarPorDataEntrega(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31), null, null).isEmpty());
-        assertTrue(repository.buscarPorDataEntrega(LocalDate.of(2027, 1, 1), LocalDate.of(2027, 1, 31), null, null).isEmpty());
+        assertTrue(buscar(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31), null, null).isEmpty());
+        assertTrue(buscar(LocalDate.of(2027, 1, 1), LocalDate.of(2027, 1, 31), null, null).isEmpty());
     }
 
     @Test
     void periodoIncluiAsDatasLimite() {
         inserirOp(7, "L", "2026-01-31");
 
-        assertEquals(1, repository.buscarPorDataEntrega(LocalDate.of(2026, 1, 31), LocalDate.of(2026, 1, 31), null, null).size());
+        assertEquals(1, buscar(LocalDate.of(2026, 1, 31), LocalDate.of(2026, 1, 31), null, null).size());
     }
     @Test
     void filtraPorComponenteSemDuplicarAOp() {
@@ -72,10 +72,10 @@ class OpRepositoryTest {
         var inicio = LocalDate.of(2026, 1, 1);
         var fim = LocalDate.of(2026, 1, 31);
 
-        assertEquals(1, repository.buscarPorDataEntrega(inicio, fim, "C1", null).size());
-        assertEquals(1, repository.buscarPorDataEntrega(inicio, fim, "C2", null).size());
-        assertTrue(repository.buscarPorDataEntrega(inicio, fim, "C9", null).isEmpty());
-        assertEquals(1, repository.buscarPorDataEntrega(inicio, fim, null, null).size());
+        assertEquals(1, buscar(inicio, fim, "C1", null).size());
+        assertEquals(1, buscar(inicio, fim, "C2", null).size());
+        assertTrue(buscar(inicio, fim, "C9", null).isEmpty());
+        assertEquals(1, buscar(inicio, fim, null, null).size());
     }
 
     @Test
@@ -83,7 +83,7 @@ class OpRepositoryTest {
         inserirOp(1, "L", "2026-01-20");
         inserirComponente(1, "ART", 1, "C1");
 
-        assertTrue(repository.buscarPorDataEntrega(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31), "C1", null).isEmpty());
+        assertTrue(buscar(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31), "C1", null).isEmpty());
     }
 
     @Test
@@ -113,7 +113,7 @@ class OpRepositoryTest {
         jdbc.sql("insert into e900qdo values (2, 'ART', 1, 'P1', 1)").update();
         jdbc.sql("insert into e120ipd values (2, 1, 100, 'P1', 1, DATE '2026-01-20')").update();
 
-        assertTrue(repository.buscarPorDataEntrega(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31), null, null).isEmpty());
+        assertTrue(buscar(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31), null, null).isEmpty());
     }
 
     private void definirMedidasDoProduto(Integer diametro, Integer largura, Integer carreiras, Integer esquerda,
@@ -125,7 +125,7 @@ class OpRepositoryTest {
     }
 
     private BigDecimal larguraDaUnicaOp() {
-        var ops = repository.buscarPorDataEntrega(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31), null, null);
+        var ops = buscar(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31), null, null);
         assertEquals(1, ops.size());
         return ops.get(0).larguraMaterial();
     }
@@ -161,7 +161,38 @@ class OpRepositoryTest {
         var inicio = LocalDate.of(2026, 1, 1);
         var fim = LocalDate.of(2026, 1, 31);
 
-        assertEquals(1, repository.buscarPorDataEntrega(inicio, fim, null, new BigDecimal("330")).size());
-        assertTrue(repository.buscarPorDataEntrega(inicio, fim, null, new BigDecimal("331")).isEmpty());
+        assertEquals(1, buscar(inicio, fim, null, new BigDecimal("330")).size());
+        assertTrue(buscar(inicio, fim, null, new BigDecimal("331")).isEmpty());
+    }
+
+    private List<OpACustear> buscar(LocalDate inicio, LocalDate fim, String componente, BigDecimal largura) {
+        return repository.buscar(new FiltroOps(inicio, fim, null, componente, largura));
+    }
+
+    @Test
+    void buscaPorNumeroDaOpSemInformarPeriodo() {
+        inserirOp(1, "L", "2026-01-20");
+
+        var porNumero = repository.buscar(new FiltroOps(null, null, 1L, null, null));
+        assertEquals(1, porNumero.size());
+        assertEquals(1, porNumero.get(0).numeroOp());
+        assertTrue(repository.buscar(new FiltroOps(null, null, 999L, null, null)).isEmpty());
+    }
+
+    @Test
+    void numeroDaOpTambemRespeitaOsDemaisFiltros() {
+        inserirOp(1, "L", "2026-01-20");
+
+        assertTrue(repository.buscar(new FiltroOps(LocalDate.of(2027, 1, 1), LocalDate.of(2027, 1, 31), 1L, null, null))
+                .isEmpty());
+        assertEquals(1, repository.buscar(new FiltroOps(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31), 1L, null, null))
+                .size());
+    }
+
+    @Test
+    void buscaPorNumeroIgnoraOpNaoLiberada() {
+        inserirOp(5, "A", "2026-01-20");
+
+        assertTrue(repository.buscar(new FiltroOps(null, null, 5L, null, null)).isEmpty());
     }
 }

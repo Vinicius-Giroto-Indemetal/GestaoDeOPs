@@ -9,28 +9,44 @@ interface Props {
 }
 
 export default function FiltroOps({ carregando, onBuscar }: Props) {
+  const [numeroOp, setNumeroOp] = useState('')
   const [dataEntregaInicio, setDataEntregaInicio] = useState('')
   const [dataEntregaFim, setDataEntregaFim] = useState('')
   const [codigoComponente, setCodigoComponente] = useState('')
   const [larguraMaterial, setLarguraMaterial] = useState('')
+
+  // Com número da OP o período é opcional, mas se uma das datas for preenchida a outra também deve ser.
+  const periodoObrigatorio = numeroOp.trim() === '' || dataEntregaInicio !== '' || dataEntregaFim !== ''
 
   const periodoInvalido =
     dataEntregaInicio !== '' && dataEntregaFim !== '' && dataEntregaInicio > dataEntregaFim
 
   function enviar(e: FormEvent) {
     e.preventDefault()
-    if (!periodoInvalido) onBuscar({ dataEntregaInicio, dataEntregaFim, codigoComponente, larguraMaterial })
+    if (!periodoInvalido) onBuscar({ numeroOp, dataEntregaInicio, dataEntregaFim, codigoComponente, larguraMaterial })
   }
 
   return (
     <Form onSubmit={enviar}>
       <Row className="g-3 align-items-end">
         <Col xs={12} sm={6} md={2}>
+          <Form.Group controlId="numeroOp">
+            <Form.Label>Nº da OP</Form.Label>
+            <Form.Control
+              type="text"
+              inputMode="numeric"
+              placeholder="Opcional"
+              value={numeroOp}
+              onChange={(e) => setNumeroOp(e.target.value.replace(/\D/g, ''))}
+            />
+          </Form.Group>
+        </Col>
+        <Col xs={12} sm={6} md={2}>
           <Form.Group controlId="dataInicio">
             <Form.Label>Entrega de</Form.Label>
             <Form.Control
               type="date"
-              required
+              required={periodoObrigatorio}
               value={dataEntregaInicio}
               onChange={(e) => setDataEntregaInicio(e.target.value)}
             />
@@ -41,7 +57,7 @@ export default function FiltroOps({ carregando, onBuscar }: Props) {
             <Form.Label>Entrega até</Form.Label>
             <Form.Control
               type="date"
-              required
+              required={periodoObrigatorio}
               value={dataEntregaFim}
               isInvalid={periodoInvalido}
               onChange={(e) => setDataEntregaFim(e.target.value)}

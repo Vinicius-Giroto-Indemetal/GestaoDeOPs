@@ -19,14 +19,19 @@ export interface ComponenteOp {
 }
 
 export interface FiltrosOps {
-  dataEntregaInicio: string
+  dataEntregaInicio: string // obrigatório, exceto quando há número da OP
   dataEntregaFim: string
+  numeroOp: string // vazio = sem filtro
   codigoComponente: string // vazio = sem filtro
   larguraMaterial: string // vazio = sem filtro
 }
 
-export function buscarOpsACustear({ dataEntregaInicio, dataEntregaFim, codigoComponente, larguraMaterial }: FiltrosOps) {
-  const params = new URLSearchParams({ dataEntregaInicio, dataEntregaFim })
+export function buscarOpsACustear(filtros: FiltrosOps) {
+  const { dataEntregaInicio, dataEntregaFim, numeroOp, codigoComponente, larguraMaterial } = filtros
+  const params = new URLSearchParams()
+  if (numeroOp.trim()) params.set('numeroOp', numeroOp.trim())
+  if (dataEntregaInicio) params.set('dataEntregaInicio', dataEntregaInicio)
+  if (dataEntregaFim) params.set('dataEntregaFim', dataEntregaFim)
   if (codigoComponente.trim()) params.set('codigoComponente', codigoComponente.trim())
   if (larguraMaterial.trim()) params.set('larguraMaterial', larguraMaterial.trim())
   return get<OpACustear[]>(`/api/ops/a-custear?${params}`)

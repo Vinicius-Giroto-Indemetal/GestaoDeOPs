@@ -23,11 +23,13 @@ public class OpController {
 
     @GetMapping("/a-custear")
     public ApiResponse<List<OpACustear>> buscarACustear(
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataEntregaInicio,
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataEntregaFim,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataEntregaInicio,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataEntregaFim,
+            @RequestParam(required = false) Long numeroOp,
             @RequestParam(required = false) String codigoComponente,
             @RequestParam(required = false) BigDecimal larguraMaterial) {
-        return ApiResponse.ok(service.buscarACustear(dataEntregaInicio, dataEntregaFim, codigoComponente, larguraMaterial));
+        var filtro = new FiltroOps(dataEntregaInicio, dataEntregaFim, numeroOp, codigoComponente, larguraMaterial);
+        return ApiResponse.ok(service.buscarACustear(filtro));
     }
 
     @GetMapping("/{numeroOp}/componentes")

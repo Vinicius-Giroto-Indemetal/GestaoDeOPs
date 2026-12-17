@@ -1,8 +1,8 @@
 package br.com.grupoindemetal.listawilson.op;
 
-import java.math.BigDecimal;
-import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -53,8 +53,11 @@ public class OpRepository {
             where
                 cop.codemp = :empresa
                 and cop.sitorp = :situacao
-                and ipd.datent between :dataInicio and :dataFim
             """.formatted(LARGURA_MATERIAL);
+
+    private static final String FILTRO_PERIODO = "and ipd.datent between :dataInicio and :dataFim\n";
+
+    private static final String FILTRO_NUMERO_OP = "and cop.numorp = :numeroOp\n";
 
     private static final String FILTRO_COMPONENTE = """
                 and exists (
@@ -88,29 +91,35 @@ public class OpRepository {
     }
 
     /**
-     * Filtros opcionais: {@code codigoComponente} e {@code larguraMaterial} nulos não filtram.
+     * Cada filtro presente (não nulo) acrescenta sua condição ao SQL; os valores sempre vão por parâmetro.
      * O resultado vem sem ordenação definida; quem ordena é o front.
      */
-    public List<OpACustear> buscarPorDataEntrega(LocalDate dataInicio, LocalDate dataFim,
-            String codigoComponente, BigDecimal larguraMaterial) {
-        boolean filtraComponente = codigoComponente != null;
-        boolean filtraLargura = larguraMaterial != null;
-        String sql = SQL_OPS_A_CUSTEAR
-                + (filtraComponente ? FILTRO_COMPONENTE : "")
-                + (filtraLargura ? FILTRO_LARGURA : "");
+    public List<OpACustear> buscar(FiltroOps filtro) {
+        var sql = new StringBuilder(SQL_OPS_A_CUSTEAR);
+        Map<String, Object> params = new HashMap<>();
+        params.put("empresa", EMPRESA);
+        params.put("situacao", SITUACAO_LIBERADA);
 
-        var consulta = jdbc.sql(sql)
-                .param("empresa", EMPRESA)
-                .param("situacao", SITUACAO_LIBERADA)
-                .param("dataInicio", dataInicio)
-                .param("dataFim", dataFim);
-        if (filtraComponente) {
-            consulta = consulta.param("codigoComponente", codigoComponente);
+        if (filtro.numeroOp() != null) {
+            sql.append(FILTRO_NUMERO_OP);
+            params.put("numeroOp", filtro.numeroOp());
         }
-        if (filtraLargura) {
-            consulta = consulta.param("larguraMaterial", larguraMaterial);
+        if (filtro.dataEntregaInicio() != null && filtro.dataEntregaFim() != null) {
+            sql.append(FILTRO_PERIODO);
+            params.put("dataInicio", filtro.dataEntregaInicio());
+            params.put("dataFim", filtro.dataEntregaFim());
         }
-        return consulta
+        if (filtro.codigoComponente() != null) {
+            sql.append(FILTRO_COMPONENTE);
+            params.put("codigoComponente", filtro.codigoComponente());
+        }
+        if (filtro.larguraMaterial() != null) {
+            sql.append(FILTRO_LARGURA);
+            params.put("larguraMaterial", filtro.larguraMaterial());
+        }
+
+        return jdbc.sql(sql.toString())
+                .params(params)
                 .query((rs, rowNum) -> new OpACustear(
                         rs.getLong("numorp"),
                         rs.getLong("numped"),
@@ -122,6 +131,7 @@ public class OpRepository {
                         rs.getBigDecimal("larguramat")))
                 .list();
     }
+
 
     public List<ComponenteOp> buscarComponentes(long numeroOp) {
         return jdbc.sql(SQL_COMPONENTES_DA_OP)

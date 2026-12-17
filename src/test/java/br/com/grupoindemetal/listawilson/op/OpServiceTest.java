@@ -22,33 +22,33 @@ class OpServiceTest {
         var inicio = LocalDate.of(2026, 1, 1);
         var fim = LocalDate.of(2026, 1, 31);
         var op = new OpACustear(1, 2, inicio, "P1", "Produto", 3, "Cliente", new BigDecimal("330"));
-        when(repository.buscarPorDataEntrega(inicio, fim, null, null)).thenReturn(List.of(op));
+        when(repository.buscar(new FiltroOps(inicio, fim, null, null, null))).thenReturn(List.of(op));
 
-        assertEquals(List.of(op), service.buscarACustear(inicio, fim, null, null));
-        verify(repository).buscarPorDataEntrega(inicio, fim, null, null);
+        assertEquals(List.of(op), buscar(inicio, fim, null, null));
+        verify(repository).buscar(new FiltroOps(inicio, fim, null, null, null));
     }
 
     @Test
     void aceitaPeriodoDeUmUnicoDia() {
         var dia = LocalDate.of(2026, 1, 10);
-        service.buscarACustear(dia, dia, null, null);
-        verify(repository).buscarPorDataEntrega(dia, dia, null, null);
+        buscar(dia, dia, null, null);
+        verify(repository).buscar(new FiltroOps(dia, dia, null, null, null));
     }
 
     @Test
     void rejeitaDataInicialMaiorQueFinal() {
         assertThrows(IllegalArgumentException.class,
-                () -> service.buscarACustear(LocalDate.of(2026, 2, 1), LocalDate.of(2026, 1, 1), null, null));
+                () -> buscar(LocalDate.of(2026, 2, 1), LocalDate.of(2026, 1, 1), null, null));
         verifyNoInteractions(repository);
     }
 
     @Test
     void normalizaCodigoDoComponente() {
         var dia = LocalDate.of(2026, 1, 10);
-        service.buscarACustear(dia, dia, "  C1 ", null);
-        service.buscarACustear(dia, dia, "   ", null);
-        verify(repository).buscarPorDataEntrega(dia, dia, "C1", null);
-        verify(repository).buscarPorDataEntrega(dia, dia, null, null);
+        buscar(dia, dia, "  C1 ", null);
+        buscar(dia, dia, "   ", null);
+        verify(repository).buscar(new FiltroOps(dia, dia, null, "C1", null));
+        verify(repository).buscar(new FiltroOps(dia, dia, null, null, null));
     }
 
     @Test
@@ -59,22 +59,57 @@ class OpServiceTest {
 
     @Test
     void rejeitaPeriodoIncompleto() {
-        assertThrows(IllegalArgumentException.class, () -> service.buscarACustear(null, LocalDate.now(), null, null));
-        assertThrows(IllegalArgumentException.class, () -> service.buscarACustear(LocalDate.now(), null, null, null));
+        assertThrows(IllegalArgumentException.class, () -> buscar(null, LocalDate.now(), null, null));
+        assertThrows(IllegalArgumentException.class, () -> buscar(LocalDate.now(), null, null, null));
     }
 
     @Test
     void repassaLarguraDoMaterialAoRepository() {
         var dia = LocalDate.of(2026, 1, 10);
-        service.buscarACustear(dia, dia, null, new BigDecimal("330"));
-        verify(repository).buscarPorDataEntrega(dia, dia, null, new BigDecimal("330"));
+        buscar(dia, dia, null, new BigDecimal("330"));
+        verify(repository).buscar(new FiltroOps(dia, dia, null, null, new BigDecimal("330")));
     }
 
     @Test
     void rejeitaLarguraDoMaterialNaoPositiva() {
         var dia = LocalDate.of(2026, 1, 10);
-        assertThrows(IllegalArgumentException.class, () -> service.buscarACustear(dia, dia, null, BigDecimal.ZERO));
-        assertThrows(IllegalArgumentException.class, () -> service.buscarACustear(dia, dia, null, new BigDecimal("-1")));
+        assertThrows(IllegalArgumentException.class, () -> buscar(dia, dia, null, BigDecimal.ZERO));
+        assertThrows(IllegalArgumentException.class, () -> buscar(dia, dia, null, new BigDecimal("-1")));
+        verifyNoInteractions(repository);
+    }
+
+    private List<OpACustear> buscar(LocalDate inicio, LocalDate fim, String componente, BigDecimal largura) {
+        return service.buscarACustear(new FiltroOps(inicio, fim, null, componente, largura));
+    }
+
+    @Test
+    void numeroDaOpDispensaOPeriodo() {
+        var filtro = new FiltroOps(null, null, 290249L, null, null);
+        service.buscarACustear(filtro);
+        verify(repository).buscar(filtro);
+    }
+
+    @Test
+    void comNumeroDaOpOPeriodoInformadoPrecisaEstarCompletoEValido() {
+        var dia = LocalDate.of(2026, 1, 10);
+        assertThrows(IllegalArgumentException.class,
+                () -> service.buscarACustear(new FiltroOps(dia, null, 1L, null, null)));
+        assertThrows(IllegalArgumentException.class,
+                () -> service.buscarACustear(new FiltroOps(dia, dia.minusDays(1), 1L, null, null)));
+        verifyNoInteractions(repository);
+    }
+
+    @Test
+    void rejeitaNumeroDaOpNaoPositivo() {
+        assertThrows(IllegalArgumentException.class,
+                () -> service.buscarACustear(new FiltroOps(null, null, 0L, null, null)));
+        verifyNoInteractions(repository);
+    }
+
+    @Test
+    void semNumeroDaOpSemPeriodoEhRejeitado() {
+        assertThrows(IllegalArgumentException.class,
+                () -> service.buscarACustear(new FiltroOps(null, null, null, "C1", null)));
         verifyNoInteractions(repository);
     }
 }
