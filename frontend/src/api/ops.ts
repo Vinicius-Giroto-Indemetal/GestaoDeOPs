@@ -16,6 +16,7 @@ export interface ComponenteOp {
   codigoComponente: string
   derivacao: string
   descricao: string
+  familia: string
 }
 
 export interface FiltrosOps {

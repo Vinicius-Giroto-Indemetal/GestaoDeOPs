@@ -23,7 +23,7 @@ class OpRepositoryTest {
 
     @BeforeEach
     void limparTabelas() {
-        for (String tabela : new String[] {"e900cop", "e900qdo", "e120ipd", "e120ped", "e075pro", "e085cli", "e900cmo"}) {
+        for (String tabela : new String[] {"e900cop", "e900qdo", "e120ipd", "e120ped", "e075pro", "e085cli", "e900cmo", "e012fam"}) {
             jdbc.sql("delete from " + tabela).update();
         }
         jdbc.sql("insert into e075pro (codemp, codpro, despro) values (2, 'P1', 'Produto 1')").update();
@@ -92,15 +92,16 @@ class OpRepositoryTest {
         inserirComponente(7, "04", 1, "C1");
         inserirComponente(7, "ART", 1, "C9");
         inserirComponente(8, "04", 1, "C1");
-        jdbc.sql("insert into e075pro (codemp, codpro, despro) values (2, 'C1', 'Componente 1')").update();
-        jdbc.sql("insert into e075pro (codemp, codpro, despro) values (2, 'C2', 'Componente 2')").update();
-        jdbc.sql("insert into e075pro (codemp, codpro, despro) values (2, 'C9', 'Componente 9')").update();
+        jdbc.sql("insert into e012fam values (2, '010', 'BOPP')").update();
+        jdbc.sql("insert into e075pro (codemp, codpro, despro, codfam) values (2, 'C1', 'Componente 1', '010')").update();
+        jdbc.sql("insert into e075pro (codemp, codpro, despro, codfam) values (2, 'C2', 'Componente 2', '010')").update();
+        jdbc.sql("insert into e075pro (codemp, codpro, despro, codfam) values (2, 'C9', 'Componente 9', '010')").update();
 
         var componentes = repository.buscarComponentes(7);
 
         assertEquals(List.of(
-                new ComponenteOp(1, "C1", "001", "Componente 1"),
-                new ComponenteOp(2, "C2", "001", "Componente 2")), componentes);
+                new ComponenteOp(1, "C1", "001", "Componente 1", "BOPP"),
+                new ComponenteOp(2, "C2", "001", "Componente 2", "BOPP")), componentes);
     }
 
     private void inserirComponente(long numorp, String origem, int seq, String codigo) {

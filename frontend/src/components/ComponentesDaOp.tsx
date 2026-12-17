@@ -28,6 +28,7 @@ export default function ComponentesDaOp({ numeroOp }: { numeroOp: number }) {
           <th>Componente</th>
           <th>Derivação</th>
           <th>Descrição</th>
+          <th>Família</th>
         </tr>
       </thead>
       <tbody>
@@ -37,6 +38,7 @@ export default function ComponentesDaOp({ numeroOp }: { numeroOp: number }) {
             <td>{c.codigoComponente}</td>
             <td>{c.derivacao}</td>
             <td>{c.descricao}</td>
+            <td>{c.familia}</td>
           </tr>
         ))}
       </tbody>
