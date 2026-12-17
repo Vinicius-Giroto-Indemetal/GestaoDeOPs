@@ -3,9 +3,9 @@ import { Button, Table } from 'react-bootstrap'
 import type { OpACustear } from '../api/ops'
 import { formatarData } from '../utils/formatarData'
 import { ordenarOps, proximaOrdenacao, type CampoOrdenacao, type Ordenacao } from '../utils/ordenarOps'
+import { formatarNumero } from '../utils/formatarNumero'
 import ComponentesDaOp from './ComponentesDaOp'
 
-const formatarNumero = (valor: number) => valor.toLocaleString('pt-BR', { maximumFractionDigits: 2 })
 
 const COLUNAS: { campo: CampoOrdenacao; titulo: string; className?: string }[] = [
   { campo: 'numeroOp', titulo: 'OP' },

@@ -156,6 +156,21 @@ it('exibe os metros lineares formatados e traço quando não há cálculo', asyn
   expect(screen.getByText('-')).toBeTruthy()
 })
 
+it('exibe o total de metros lineares das OPs listadas', async () => {
+  simularApi({
+    '/api/ops/a-custear': [
+      { ...OP, numeroOp: 1, metrosLineares: 1000.5 },
+      { ...OP, numeroOp: 2, metrosLineares: 234.25 },
+      { ...OP, numeroOp: 3, metrosLineares: null },
+    ],
+  })
+  renderizar()
+  preencherPeriodo('2026-01-01', '2026-01-31')
+  buscar()
+
+  expect(await screen.findByText(/3 OP\(s\) encontrada\(s\) · Total: 1\.234,75 m lineares/)).toBeTruthy()
+})
+
 it('exibe os componentes da OP ao expandir a linha', async () => {
   simularApi({
     '/api/ops/a-custear': [OP],

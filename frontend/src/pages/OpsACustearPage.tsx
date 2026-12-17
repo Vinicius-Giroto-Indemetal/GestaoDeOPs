@@ -3,6 +3,8 @@ import { Alert } from 'react-bootstrap'
 import { buscarOpsACustear, type FiltrosOps, type OpACustear } from '../api/ops'
 import FiltroOps from '../components/FiltroOps'
 import TabelaOps from '../components/TabelaOps'
+import { formatarNumero } from '../utils/formatarNumero'
+import { somarMetrosLineares } from '../utils/somarMetrosLineares'
 
 export default function OpsACustearPage() {
   const [ops, setOps] = useState<OpACustear[] | null>(null)
@@ -31,7 +33,9 @@ export default function OpsACustearPage() {
         {ops && ops.length === 0 && <Alert variant="info">Nenhuma OP encontrada.</Alert>}
         {ops && ops.length > 0 && (
           <>
-            <p className="text-muted">{ops.length} OP(s) encontrada(s)</p>
+            <p className="text-muted">
+              {ops.length} OP(s) encontrada(s) · Total: {formatarNumero(somarMetrosLineares(ops))} m lineares
+            </p>
             <TabelaOps ops={ops} />
           </>
         )}
