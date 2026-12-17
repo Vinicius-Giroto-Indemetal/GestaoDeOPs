@@ -33,7 +33,7 @@ export default function OpsACustearPage() {
         {ops && ops.length === 0 && <Alert variant="info">Nenhuma OP encontrada.</Alert>}
         {ops && ops.length > 0 && (
           <>
-            <p className="text-muted">
+            <p>
               {ops.length} OP(s) encontrada(s) · Total: {formatarNumero(somarMetrosLineares(ops))} m lineares
             </p>
             <TabelaOps ops={ops} />
