@@ -1,6 +1,7 @@
 package br.com.grupoindemetal.listawilson.op;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
@@ -32,7 +33,7 @@ class OpRepositoryTest {
     }
 
     private void inserirOp(long numorp, String situacao, String dataEntrega) {
-        jdbc.sql("insert into e900cop values (2, 1, ?, 100, 'P1', ?, '04')").params(numorp, situacao).update();
+        jdbc.sql("insert into e900cop values (2, 1, ?, 100, 'P1', ?, '04', 780)").params(numorp, situacao).update();
         jdbc.sql("insert into e900qdo values (2, '04', ?, 'P1', 1)").param(numorp).update();
         jdbc.sql("insert into e120ipd values (2, 1, 100, 'P1', 1, " + "DATE '" + dataEntrega + "')").update();
     }
@@ -45,7 +46,7 @@ class OpRepositoryTest {
 
         assertEquals(1, resultado.size());
         var op = resultado.get(0);
-        assertEquals(new OpACustear(1, 100, LocalDate.of(2026, 1, 20), "P1", "Produto 1", 10, "Cliente 10", BigDecimal.ZERO), op);
+        assertEquals(new OpACustear(1, 100, LocalDate.of(2026, 1, 20), "P1", "Produto 1", 10, "Cliente 10", BigDecimal.ZERO, null), op);
     }
 
     @Test
@@ -110,7 +111,7 @@ class OpRepositoryTest {
 
     @Test
     void naoCruzaQuadroDeOutraOrigemComAMesmaNumeracao() {
-        jdbc.sql("insert into e900cop values (2, 1, 1, 100, 'P1', 'L', '04')").update();
+        jdbc.sql("insert into e900cop values (2, 1, 1, 100, 'P1', 'L', '04', 780)").update();
         jdbc.sql("insert into e900qdo values (2, 'ART', 1, 'P1', 1)").update();
         jdbc.sql("insert into e120ipd values (2, 1, 100, 'P1', 1, DATE '2026-01-20')").update();
 
@@ -205,5 +206,43 @@ class OpRepositoryTest {
 
         assertTrue(buscar(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31), null, null).isEmpty());
         assertTrue(repository.buscar(new FiltroOps(null, null, 1L, null, null)).isEmpty());
+    }
+
+    private void definirMedidasDeMetragem(Integer diametro, Integer altura, Integer espessura, Integer carreiras) {
+        jdbc.sql("update e075pro set usu_diapro = ?, altpro = ?, usu_espver = ?, usu_numcar = ? where codpro = 'P1'")
+                .params(diametro, altura, espessura, carreiras)
+                .update();
+    }
+
+    private BigDecimal metrosDaUnicaOp() {
+        var ops = buscar(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31), null, null);
+        assertEquals(1, ops.size());
+        return ops.get(0).metrosLineares();
+    }
+
+    @Test
+    void calculaMetrosLinearesPelaAlturaDoProduto() {
+        inserirOp(1, "L", "2026-01-20");
+        definirMedidasDeMetragem(0, 70, 3, 2); // (70 + 3) * 780 / 1000 / 2
+
+        assertEquals(0, new BigDecimal("28.47").compareTo(metrosDaUnicaOp()));
+    }
+
+    @Test
+    void calculaMetrosLinearesPeloDiametroQuandoInformado() {
+        inserirOp(1, "L", "2026-01-20");
+        definirMedidasDeMetragem(100, 999, 4, 2); // (100 + 4) * 780 / 1000 / 2, ignorando a altura
+
+        assertEquals(0, new BigDecimal("40.56").compareTo(metrosDaUnicaOp()));
+    }
+
+    @Test
+    void metrosLinearesFicamNulosSemCarreirasEEspessuraNulaContaComoZero() {
+        inserirOp(1, "L", "2026-01-20");
+        definirMedidasDeMetragem(0, 70, 3, 0);
+        assertNull(metrosDaUnicaOp());
+
+        definirMedidasDeMetragem(0, 70, null, 1); // 70 * 780 / 1000 / 1
+        assertEquals(0, new BigDecimal("54.6").compareTo(metrosDaUnicaOp()));
     }
 }

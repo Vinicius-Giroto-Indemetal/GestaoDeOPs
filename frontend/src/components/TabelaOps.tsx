@@ -5,7 +5,7 @@ import { formatarData } from '../utils/formatarData'
 import { ordenarOps, proximaOrdenacao, type CampoOrdenacao, type Ordenacao } from '../utils/ordenarOps'
 import ComponentesDaOp from './ComponentesDaOp'
 
-const formatarLargura = (valor: number) => valor.toLocaleString('pt-BR', { maximumFractionDigits: 2 })
+const formatarNumero = (valor: number) => valor.toLocaleString('pt-BR', { maximumFractionDigits: 2 })
 
 const COLUNAS: { campo: CampoOrdenacao; titulo: string; className?: string }[] = [
   { campo: 'numeroOp', titulo: 'OP' },
@@ -14,6 +14,7 @@ const COLUNAS: { campo: CampoOrdenacao; titulo: string; className?: string }[] =
   { campo: 'produto', titulo: 'Produto' },
   { campo: 'cliente', titulo: 'Cliente' },
   { campo: 'larguraMaterial', titulo: 'Largura (mm)', className: 'text-end' },
+  { campo: 'metrosLineares', titulo: 'Metros lineares', className: 'text-end' },
 ]
 
 function LinhaOp({ op }: { op: OpACustear }) {
@@ -31,7 +32,8 @@ function LinhaOp({ op }: { op: OpACustear }) {
         <td>
           {op.codigoCliente} - {op.nomeCliente}
         </td>
-        <td className="text-end">{formatarLargura(op.larguraMaterial)}</td>
+        <td className="text-end">{formatarNumero(op.larguraMaterial)}</td>
+        <td className="text-end">{op.metrosLineares === null ? '-' : formatarNumero(op.metrosLineares)}</td>
         <td>
           <Button size="sm" variant="outline-secondary" onClick={() => setAberta(!aberta)}>
             {aberta ? 'Ocultar' : 'Componentes'}
@@ -40,7 +42,7 @@ function LinhaOp({ op }: { op: OpACustear }) {
       </tr>
       {aberta && (
         <tr>
-          <td colSpan={7} className="bg-light">
+          <td colSpan={8} className="bg-light">
             <ComponentesDaOp numeroOp={op.numeroOp} />
           </td>
         </tr>

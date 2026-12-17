@@ -12,5 +12,6 @@ public record OpACustear(
         String descricaoProduto,
         long codigoCliente,
         String nomeCliente,
-        BigDecimal larguraMaterial) {
+        BigDecimal larguraMaterial,
+        BigDecimal metrosLineares) {
 }

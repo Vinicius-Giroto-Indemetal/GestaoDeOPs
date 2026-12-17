@@ -7,6 +7,7 @@ export type CampoOrdenacao =
   | 'produto'
   | 'cliente'
   | 'larguraMaterial'
+  | 'metrosLineares'
 
 export type Direcao = 'asc' | 'desc'
 export type Ordenacao = { campo: CampoOrdenacao; direcao: Direcao } | null
@@ -26,7 +27,7 @@ function chave(op: OpACustear, campo: CampoOrdenacao): number | string {
     case 'cliente':
       return `${op.codigoCliente} - ${op.nomeCliente}`
     default:
-      return op[campo]
+      return op[campo] ?? Number.NEGATIVE_INFINITY
   }
 }
 

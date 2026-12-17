@@ -38,7 +38,7 @@ class OpControllerTest {
         var inicio = LocalDate.of(2026, 1, 1);
         var fim = LocalDate.of(2026, 1, 31);
         when(repository.buscar(new FiltroOps(inicio, fim, null, null, null)))
-                .thenReturn(List.of(new OpACustear(1, 100, inicio, "P1", "Produto 1", 10, "Cliente 10", new BigDecimal("330"))));
+                .thenReturn(List.of(new OpACustear(1, 100, inicio, "P1", "Produto 1", 10, "Cliente 10", new BigDecimal("330"), new BigDecimal("28.47"))));
 
         mockMvc.perform(get("/api/ops/a-custear")
                         .param("dataEntregaInicio", "2026-01-01")
@@ -132,7 +132,7 @@ class OpControllerTest {
     void buscaPorNumeroDaOpSemPeriodo() throws Exception {
         when(repository.buscar(new FiltroOps(null, null, 290249L, null, null)))
                 .thenReturn(List.of(new OpACustear(290249, 100, LocalDate.of(2026, 1, 1), "P1", "Produto 1", 10,
-                        "Cliente 10", new BigDecimal("330"))));
+                        "Cliente 10", new BigDecimal("330"), new BigDecimal("28.47"))));
 
         mockMvc.perform(get("/api/ops/a-custear").param("numeroOp", "290249"))
                 .andExpect(status().isOk())

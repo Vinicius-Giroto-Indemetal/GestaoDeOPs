@@ -9,6 +9,7 @@ export interface OpACustear {
   codigoCliente: number
   nomeCliente: string
   larguraMaterial: number
+  metrosLineares: number | null
 }
 
 export interface ComponenteOp {

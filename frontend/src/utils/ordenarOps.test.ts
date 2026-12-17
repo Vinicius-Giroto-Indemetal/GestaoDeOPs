@@ -12,6 +12,7 @@ const op = (numeroOp: number, dataEntrega: string, larguraMaterial: number, extr
     codigoCliente: 1,
     nomeCliente: 'Cliente',
     larguraMaterial,
+    metrosLineares: null,
     ...extra,
   }) as OpACustear
 
@@ -49,4 +50,14 @@ it('cicla crescente → decrescente → padrão e reinicia ao trocar de coluna',
   expect(desc).toEqual({ campo: 'larguraMaterial', direcao: 'desc' })
   expect(proximaOrdenacao(desc, 'larguraMaterial')).toBeNull()
   expect(proximaOrdenacao(desc, 'numeroOp')).toEqual({ campo: 'numeroOp', direcao: 'asc' })
+})
+
+it('ordena metros lineares colocando os nulos primeiro no crescente', () => {
+  const ops = [
+    op(1, '2026-01-01', 1, { metrosLineares: 50 }),
+    op(2, '2026-01-01', 1, { metrosLineares: null }),
+    op(3, '2026-01-01', 1, { metrosLineares: 10 }),
+  ]
+  expect(numeros(ordenarOps(ops, { campo: 'metrosLineares', direcao: 'asc' }))).toEqual([2, 3, 1])
+  expect(numeros(ordenarOps(ops, { campo: 'metrosLineares', direcao: 'desc' }))).toEqual([1, 3, 2])
 })

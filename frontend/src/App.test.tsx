@@ -17,6 +17,7 @@ const OP = {
   codigoCliente: 10,
   nomeCliente: 'Cliente 10',
   larguraMaterial: 330,
+  metrosLineares: 28.47,
 }
 
 function simularApi(respostas: Record<string, unknown>, status = 200) {
@@ -138,6 +139,21 @@ it('com número da OP e uma data preenchida, exige a outra data', () => {
 
   fireEvent.change(screen.getByLabelText('Entrega de'), { target: { value: '2026-01-01' } })
   expect((screen.getByLabelText('Entrega até') as HTMLInputElement).required).toBe(true)
+})
+
+it('exibe os metros lineares formatados e traço quando não há cálculo', async () => {
+  simularApi({
+    '/api/ops/a-custear': [
+      { ...OP, numeroOp: 1, metrosLineares: 1234.5 },
+      { ...OP, numeroOp: 2, metrosLineares: null },
+    ],
+  })
+  renderizar()
+  preencherPeriodo('2026-01-01', '2026-01-31')
+  buscar()
+
+  expect(await screen.findByText('1.234,5')).toBeTruthy()
+  expect(screen.getByText('-')).toBeTruthy()
 })
 
 it('exibe os componentes da OP ao expandir a linha', async () => {

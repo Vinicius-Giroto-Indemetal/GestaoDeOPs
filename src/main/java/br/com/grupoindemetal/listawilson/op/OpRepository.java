@@ -25,10 +25,21 @@ public class OpRepository {
                 else nvl(pro.larpro, 0) * nvl(pro.usu_numcar, 0) + nvl(pro.usu_tamesq, 0) + nvl(pro.usu_esphor, 0)
             end""";
 
+    /**
+     * Metros lineares da OP (regra do Sapiens): puxada por diâmetro ou por altura, mais a espessura do verniz,
+     * vezes a quantidade prevista (mm para m) dividido pelo número de carreiras. Carreiras 0 ou nulo gera nulo.
+     */
+    private static final String METROS_LINEARES = """
+            (case when nvl(pro.usu_diapro, 0) > 0
+                then pro.usu_diapro + nvl(pro.usu_espver, 0)
+                else nvl(pro.altpro, 0) + nvl(pro.usu_espver, 0)
+            end) * nvl(cop.qtdprv, 0) / 1000 / nullif(pro.usu_numcar, 0)""";
+
     private static final String SQL_OPS_A_CUSTEAR = """
             select
                 cop.numorp, ipd.numped, ipd.datent, pro.codpro, pro.despro, ped.codcli, cli.nomcli,
-                %s as larguramat
+                %s as larguramat,
+                %s as metroslin
             from e900cop cop
                 inner join e900qdo qdo
                     on qdo.codemp = cop.codemp
@@ -54,7 +65,7 @@ public class OpRepository {
                 cop.codemp = :empresa
                 and cop.sitorp = :situacao
                 and cop.codori = :origem
-            """.formatted(LARGURA_MATERIAL);
+            """.formatted(LARGURA_MATERIAL, METROS_LINEARES);
 
     private static final String FILTRO_PERIODO = "and ipd.datent between :dataInicio and :dataFim\n";
 
@@ -133,7 +144,8 @@ public class OpRepository {
                         rs.getString("despro"),
                         rs.getLong("codcli"),
                         rs.getString("nomcli"),
-                        rs.getBigDecimal("larguramat")))
+                        rs.getBigDecimal("larguramat"),
+                        rs.getBigDecimal("metroslin")))
                 .list();
     }
 

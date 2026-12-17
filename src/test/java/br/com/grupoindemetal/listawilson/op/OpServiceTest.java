@@ -21,7 +21,7 @@ class OpServiceTest {
     void delegaAoRepositoryComPeriodoValido() {
         var inicio = LocalDate.of(2026, 1, 1);
         var fim = LocalDate.of(2026, 1, 31);
-        var op = new OpACustear(1, 2, inicio, "P1", "Produto", 3, "Cliente", new BigDecimal("330"));
+        var op = new OpACustear(1, 2, inicio, "P1", "Produto", 3, "Cliente", new BigDecimal("330"), new BigDecimal("28.47"));
         when(repository.buscar(new FiltroOps(inicio, fim, null, null, null))).thenReturn(List.of(op));
 
         assertEquals(List.of(op), buscar(inicio, fim, null, null));

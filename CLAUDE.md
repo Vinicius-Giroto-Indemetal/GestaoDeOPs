@@ -31,4 +31,5 @@ Organiza a lista de O.Ps a custear. Backend e frontend separados; idioma do cód
 - Alterações no SQL de consulta (otimização, filtros, joins) só depois de combinar com o Vinicius; o SQL base veio do Sapiens e deve ser mantido fiel.
 - Componentes: o filtro de OPs usa `EXISTS` em `e900cmo` (uma linha por OP, nunca JOIN); a lista de componentes de uma OP é endpoint próprio (`/api/ops/{numeroOp}/componentes`), carregada sob demanda. Numeração de OP repete entre origens (`04` produção, `ART`), então consultas por OP sempre incluem `codori`.
 - Largura do material (regra do Sapiens, calculada no SQL sobre o produto da OP): `USU_DIAPRO > 0 ? USU_DIAPRO*USU_NUMCAR + USU_TAMESQ + USU_ESPHOR : LARPRO*USU_NUMCAR + USU_TAMESQ + USU_ESPHOR`; campos nulos contam como 0. Filtro por valor exato.
+- Metros lineares da OP (regra do Sapiens, SQL sobre o produto da OP): `((USU_DIAPRO > 0 ? USU_DIAPRO : ALTPRO) + USU_ESPVER) * E900COP.QTDPRV / 1000 / USU_NUMCAR`; nulos contam como 0 e carreiras zero resulta em nulo.
 - Datas na API em ISO (`yyyy-MM-dd`); no front, exibir `dd/MM/yyyy` sem passar por `Date` (evita fuso).
