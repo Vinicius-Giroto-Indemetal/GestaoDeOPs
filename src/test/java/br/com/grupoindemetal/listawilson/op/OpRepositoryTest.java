@@ -195,4 +195,14 @@ class OpRepositoryTest {
 
         assertTrue(repository.buscar(new FiltroOps(null, null, 5L, null, null)).isEmpty());
     }
+
+    @Test
+    void listaApenasOpsDaOrigemDeProducao() {
+        inserirOp(1, "L", "2026-01-20");
+        jdbc.sql("update e900cop set codori = 'ART'").update();
+        jdbc.sql("update e900qdo set codori = 'ART'").update();
+
+        assertTrue(buscar(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31), null, null).isEmpty());
+        assertTrue(repository.buscar(new FiltroOps(null, null, 1L, null, null)).isEmpty());
+    }
 }

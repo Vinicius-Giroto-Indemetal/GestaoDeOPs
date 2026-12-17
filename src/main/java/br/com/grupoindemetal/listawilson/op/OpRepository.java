@@ -12,7 +12,7 @@ public class OpRepository {
 
     private static final int EMPRESA = 2;
     private static final String SITUACAO_LIBERADA = "L";
-    /** Origem das OPs de produção; origens diferentes compartilham a numeração de OP. */
+    /** Origem das OPs listadas e dos componentes; origens diferentes compartilham a numeração de OP. */
     private static final String ORIGEM_PRODUCAO = "04";
 
     /**
@@ -53,6 +53,7 @@ public class OpRepository {
             where
                 cop.codemp = :empresa
                 and cop.sitorp = :situacao
+                and cop.codori = :origem
             """.formatted(LARGURA_MATERIAL);
 
     private static final String FILTRO_PERIODO = "and ipd.datent between :dataInicio and :dataFim\n";
@@ -99,6 +100,7 @@ public class OpRepository {
         Map<String, Object> params = new HashMap<>();
         params.put("empresa", EMPRESA);
         params.put("situacao", SITUACAO_LIBERADA);
+        params.put("origem", ORIGEM_PRODUCAO);
 
         if (filtro.numeroOp() != null) {
             sql.append(FILTRO_NUMERO_OP);
