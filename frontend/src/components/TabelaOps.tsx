@@ -67,14 +67,14 @@ export default function TabelaOps({ ops }: { ops: OpACustear[] }) {
   }
 
   return (
-    <Table striped hover responsive size="sm">
+    <Table striped hover responsive size="sm" className="align-middle">
       <thead>
         <tr>
           {COLUNAS.map(({ campo, titulo, className }) => (
-            <th key={campo} className={className} aria-sort={ariaSort(campo)}>
+            <th key={campo} className={`text-nowrap ${className ?? ''}`} aria-sort={ariaSort(campo)}>
               <button
                 type="button"
-                className="btn btn-link p-0 text-reset text-decoration-none fw-bold"
+                className={`btn btn-link p-0 text-reset text-decoration-none fw-bold ${className ?? ''}`}
                 onClick={() => setOrdenacao(proximaOrdenacao(ordenacao, campo))}
               >
                 {titulo}
