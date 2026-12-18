@@ -52,6 +52,8 @@ export interface DetalheOp {
   quantidadeEtiquetas: number | null
   puxada: number
   quantidadePrevista: number | null
+  larguraMaterial: number
+  metrosLineares: number | null
 }
 
 export const buscarDetalheDaOp = (numeroOp: number) => get<DetalheOp>(`/api/ops/${numeroOp}/detalhes`)

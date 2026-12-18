@@ -43,6 +43,8 @@ export default function DetalhesDaOp({ numeroOp }: { numeroOp: number }) {
       <Campo rotulo="Qtd. etiquetas" valor={numeroOuTraco(detalhe.quantidadeEtiquetas)} />
       <Campo rotulo="Puxada" valor={formatarNumero(detalhe.puxada)} />
       <Campo rotulo="Quantidade prevista" valor={numeroOuTraco(detalhe.quantidadePrevista)} />
+      <Campo rotulo="Largura do material (mm)" valor={formatarNumero(detalhe.larguraMaterial)} />
+      <Campo rotulo="Metragem (m)" valor={numeroOuTraco(detalhe.metrosLineares)} />
     </Row>
   )
 }

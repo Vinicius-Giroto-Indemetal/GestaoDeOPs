@@ -45,7 +45,9 @@ public class OpRepository {
 
     private static final String SQL_DETALHE_DA_OP = """
             select cop.numorp, pro.larpro, pro.altpro, pro.usu_numcar, pro.usu_qtdetq, cop.qtdprv,
-                %s as puxada
+                %s as puxada,
+                %s as larguramat,
+                %s as metroslin
             from e900cop cop
                 inner join e075pro pro
                     on pro.codemp = cop.codemp
@@ -53,7 +55,7 @@ public class OpRepository {
             where cop.codemp = :empresa
                 and cop.codori = :origem
                 and cop.numorp = :numeroOp
-            """.formatted(PUXADA);
+            """.formatted(PUXADA, LARGURA_MATERIAL, METROS_LINEARES);
 
     private static final String SQL_OPS_A_CUSTEAR = """
             select
@@ -208,7 +210,9 @@ public class OpRepository {
                         rs.getBigDecimal("usu_numcar"),
                         rs.getBigDecimal("usu_qtdetq"),
                         rs.getBigDecimal("puxada"),
-                        rs.getBigDecimal("qtdprv")))
+                        rs.getBigDecimal("qtdprv"),
+                        rs.getBigDecimal("larguramat"),
+                        rs.getBigDecimal("metroslin")))
                 .optional();
     }
 

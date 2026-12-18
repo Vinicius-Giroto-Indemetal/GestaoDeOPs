@@ -157,13 +157,15 @@ class OpControllerTest {
     @Test
     void retornaDetalheDaOp() throws Exception {
         when(repository.buscarDetalhe(289950)).thenReturn(java.util.Optional.of(new DetalheOp(289950, new BigDecimal("70"),
-                new BigDecimal("180"), new BigDecimal("4"), new BigDecimal("1000"), new BigDecimal("183"), new BigDecimal("1980"))));
+                new BigDecimal("180"), new BigDecimal("4"), new BigDecimal("1000"), new BigDecimal("183"), new BigDecimal("1980"), new BigDecimal("330"), new BigDecimal("90.585"))));
 
         mockMvc.perform(get("/api/ops/289950/detalhes"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.puxada").value(183))
                 .andExpect(jsonPath("$.data.quantidadePrevista").value(1980))
-                .andExpect(jsonPath("$.data.numeroCarreiras").value(4));
+                .andExpect(jsonPath("$.data.numeroCarreiras").value(4))
+                .andExpect(jsonPath("$.data.metrosLineares").value(90.585))
+                .andExpect(jsonPath("$.data.larguraMaterial").value(330));
         mockMvc.perform(get("/api/ops/1/detalhes")).andExpect(status().isNotFound());
     }
 }

@@ -289,6 +289,8 @@ class OpRepositoryTest {
         assertEquals(0, new BigDecimal("1000").compareTo(detalhe.quantidadeEtiquetas()));
         assertEquals(0, new BigDecimal("183").compareTo(detalhe.puxada()));
         assertEquals(0, new BigDecimal("1980").compareTo(detalhe.quantidadePrevista()));
+        assertEquals(0, new BigDecimal("280").compareTo(detalhe.larguraMaterial())); // 70 * 4 (sem tamanho de esquadro nem espessura horizontal)
+        assertEquals(0, new BigDecimal("90.585").compareTo(detalhe.metrosLineares())); // 183 * 1980 / 1000 / 4
     }
 
     @Test
@@ -299,6 +301,7 @@ class OpRepositoryTest {
 
         jdbc.sql("update e075pro set usu_diapro = null, altpro = null, usu_espver = null where codpro = 'P1'").update();
         var semMedidas = repository.buscarDetalhe(1).orElseThrow();
+        assertNull(semMedidas.metrosLineares()); // sem carreiras a metragem fica nula
         assertEquals(0, BigDecimal.ZERO.compareTo(semMedidas.puxada()));
         assertNull(semMedidas.largura());
     }

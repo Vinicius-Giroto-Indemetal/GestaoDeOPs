@@ -10,5 +10,7 @@ public record DetalheOp(
         BigDecimal numeroCarreiras,
         BigDecimal quantidadeEtiquetas,
         BigDecimal puxada,
-        BigDecimal quantidadePrevista) {
+        BigDecimal quantidadePrevista,
+        BigDecimal larguraMaterial,
+        BigDecimal metrosLineares) {
 }

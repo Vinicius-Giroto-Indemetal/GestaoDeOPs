@@ -350,6 +350,8 @@ it('abre os detalhes da OP na fila com dimensões, puxada e quantidades', async 
         quantidadeEtiquetas: 1000,
         puxada: 183,
         quantidadePrevista: 1980,
+        larguraMaterial: 330,
+        metrosLineares: 90.585,
       }
     }
     return new Response(JSON.stringify({ status: 'success', message: null, data }), { status: 200 })
@@ -367,5 +369,8 @@ it('abre os detalhes da OP na fila com dimensões, puxada e quantidades', async 
   expect(screen.getByText('1.000')).toBeTruthy()
   expect(screen.getByText('183')).toBeTruthy()
   expect(screen.getByText('1.980')).toBeTruthy()
+  expect(screen.getByText('Largura do material (mm)')).toBeTruthy()
+  expect(screen.getAllByText('330').length).toBe(2) // coluna da tabela + painel
+  expect(screen.getByText('90,59')).toBeTruthy()
   expect(fetchMock.mock.calls.some(([url]) => String(url) === '/api/ops/1/detalhes')).toBe(true)
 })
