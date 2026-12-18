@@ -7,7 +7,8 @@ Organiza a lista de O.Ps a custear. Backend e frontend separados; idioma do cód
 - **Frontend** (`frontend/`): React 18 + TypeScript, Vite, React Bootstrap, React Router, Vitest.
 - **Deploy**: Docker (`docker-compose.yml`); nginx serve o front e faz proxy de `/api/` ao backend.
 - **Banco de dados**: Oracle (Sapiens), configurado em `application.properties` (`spring.datasource.*`). Uso **somente para consulta** (SELECT): nunca fazer INSERT/UPDATE/DELETE/DDL nele. Acesso via `JdbcClient` (SQL com parâmetros nomeados, nunca concatenado). Testes usam H2 em modo Oracle (`src/test/resources`: `schema.sql` com as tabelas mínimas).
-- **Senha do banco** em `.env` (`DB_PASSWORD`, não versionado; modelo em `.env.example`).
+- **MariaDB** (controle das OPs): leitura e escrita, configurado por `MARIADB_*` no `.env` (`mariadb.datasource.*`). Acesso pelo bean `("mariaDbJdbcClient") JdbcClient`; o `JdbcClient` sem qualifier é o do Oracle. Configuração dos dois em `common/config/BancoDadosConfig`.
+- **Senha do banco** em `.env` (`DB_PASSWORD`, não versionado; modelo em `.env.example`). Senhas: `DB_PASSWORD` (Oracle) e `MARIADB_PASSWORD`.
 
 ## Comandos
 - Backend: `./mvnw spring-boot:run` · `./mvnw test`
