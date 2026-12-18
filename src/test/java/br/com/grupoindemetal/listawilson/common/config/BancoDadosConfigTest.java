@@ -1,10 +1,12 @@
 package br.com.grupoindemetal.listawilson.common.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
@@ -29,5 +31,20 @@ class BancoDadosConfigTest {
 
         assertThat(noMariaDb).isEqualTo(1);
         assertThat(noOracle).isZero();
+    }
+
+    @Test
+    void tabelaOpsTemValoresPadraoENumOpUnico() {
+        mariaDbJdbcClient.sql("delete from ops").update();
+        mariaDbJdbcClient.sql("insert into ops (num_op) values (290249)").update();
+
+        var linha = mariaDbJdbcClient.sql("select liberada_para_producao, ativa, created_at from ops where num_op = 290249")
+                .query().singleRow();
+
+        assertThat(linha.get("LIBERADA_PARA_PRODUCAO")).isEqualTo(false);
+        assertThat(linha.get("ATIVA")).isEqualTo(true);
+        assertThat(linha.get("CREATED_AT")).isNotNull();
+        assertThrows(DuplicateKeyException.class,
+                () -> mariaDbJdbcClient.sql("insert into ops (num_op) values (290249)").update());
     }
 }

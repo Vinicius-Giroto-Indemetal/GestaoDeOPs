@@ -2,6 +2,7 @@ package br.com.grupoindemetal.listawilson.common.config;
 
 import javax.sql.DataSource;
 
+import org.flywaydb.core.Flyway;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.jdbc.autoconfigure.DataSourceProperties;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -43,6 +44,15 @@ public class BancoDadosConfig {
     @ConfigurationProperties("mariadb.datasource.hikari")
     public HikariDataSource mariaDbDataSource(@Qualifier("mariaDbProperties") DataSourceProperties mariaDbProperties) {
         return mariaDbProperties.initializeDataSourceBuilder().type(HikariDataSource.class).build();
+    }
+
+    /** Só o MariaDB recebe migrations; o Oracle (Sapiens) é somente consulta. */
+    @Bean(initMethod = "migrate")
+    public Flyway mariaDbFlyway(@Qualifier("mariaDbDataSource") DataSource mariaDbDataSource) {
+        return Flyway.configure()
+                .dataSource(mariaDbDataSource)
+                .locations("classpath:db/migration/mariadb")
+                .load();
     }
 
     @Bean
