@@ -10,6 +10,9 @@ export interface OpACustear {
   nomeCliente: string
   larguraMaterial: number
   metrosLineares: number | null
+  quantidadePedido: number | null
+  quantidadeOp: number | null
+  valorItem: number | null
 }
 
 export interface ComponenteOp {
@@ -28,10 +31,11 @@ export interface FiltrosOps {
   codigoComponente: string // vazio = sem filtro
   larguraMaterial: string // vazio = sem filtro
   codigoFilial: string // vazio = todas as filiais (1 ou 3)
+  situacoes: string[] // vazio = todas as situações da OP
 }
 
 export function buscarOpsACustear(filtros: FiltrosOps) {
-  const { dataEntregaInicio, dataEntregaFim, numeroOp, codigoComponente, larguraMaterial, codigoFilial } = filtros
+  const { dataEntregaInicio, dataEntregaFim, numeroOp, codigoComponente, larguraMaterial, codigoFilial, situacoes } = filtros
   const params = new URLSearchParams()
   if (numeroOp.trim()) params.set('numeroOp', numeroOp.trim())
   if (dataEntregaInicio) params.set('dataEntregaInicio', dataEntregaInicio)
@@ -39,6 +43,7 @@ export function buscarOpsACustear(filtros: FiltrosOps) {
   if (codigoComponente.trim()) params.set('codigoComponente', codigoComponente.trim())
   if (larguraMaterial.trim()) params.set('larguraMaterial', larguraMaterial.trim())
   if (codigoFilial) params.set('codigoFilial', codigoFilial)
+  situacoes.forEach((situacao) => params.append('situacoes', situacao))
   return get<OpACustear[]>(`/api/ops/a-custear?${params}`)
 }
 

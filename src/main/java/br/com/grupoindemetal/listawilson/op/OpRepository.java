@@ -15,7 +15,6 @@ import org.springframework.stereotype.Repository;
 public class OpRepository {
 
     private static final int EMPRESA = 2;
-    private static final String SITUACAO_LIBERADA = "L";
     /** Origem das OPs listadas e dos componentes; origens diferentes compartilham a numeração de OP. */
     private static final String ORIGEM_PRODUCAO = "04";
 
@@ -60,6 +59,7 @@ public class OpRepository {
     private static final String SQL_OPS_A_CUSTEAR = """
             select
                 cop.numorp, ipd.numped, ipd.datent, pro.codpro, pro.despro, ped.codcli, cli.nomcli,
+                ipd.qtdped, cop.qtdprv, ipd.vlrlpr,
                 %s as larguramat,
                 %s as metroslin
             from e900cop cop
@@ -85,9 +85,10 @@ public class OpRepository {
                     on cli.codcli = ped.codcli
             where
                 cop.codemp = :empresa
-                and cop.sitorp = :situacao
                 and cop.codori = :origem
             """.formatted(LARGURA_MATERIAL, METROS_LINEARES);
+
+    private static final String FILTRO_SITUACAO = "and cop.sitorp in (:situacoes)\n";
 
     private static final String FILTRO_PERIODO = "and ipd.datent between :dataInicio and :dataFim\n";
 
@@ -139,9 +140,12 @@ public class OpRepository {
         var sql = new StringBuilder(SQL_OPS_A_CUSTEAR);
         Map<String, Object> params = new HashMap<>();
         params.put("empresa", EMPRESA);
-        params.put("situacao", SITUACAO_LIBERADA);
         params.put("origem", ORIGEM_PRODUCAO);
 
+        if (!filtro.situacoes().isEmpty()) {
+            sql.append(FILTRO_SITUACAO);
+            params.put("situacoes", filtro.situacoes());
+        }
         if (filtro.codigoFilial() != null) {
             sql.append(FILTRO_FILIAL);
             params.put("codigoFilial", filtro.codigoFilial());
@@ -180,18 +184,20 @@ public class OpRepository {
                 rs.getLong("codcli"),
                 rs.getString("nomcli"),
                 rs.getBigDecimal("larguramat"),
-                rs.getBigDecimal("metroslin"));
+                rs.getBigDecimal("metroslin"),
+                rs.getBigDecimal("qtdped"),
+                rs.getBigDecimal("qtdprv"),
+                rs.getBigDecimal("vlrlpr"));
     }
 
 
-    /** As mesmas regras base da lista a custear (empresa, situação liberada, origem), restritas aos números informados. */
+    /** As mesmas regras base da lista a custear (empresa, origem), em qualquer situação, restritas aos números informados. */
     public List<OpACustear> buscarPorNumeros(Collection<Long> numerosOp) {
         if (numerosOp.isEmpty()) {
             return List.of();
         }
         return jdbc.sql(SQL_OPS_A_CUSTEAR + FILTRO_NUMEROS_OP)
                 .param("empresa", EMPRESA)
-                .param("situacao", SITUACAO_LIBERADA)
                 .param("origem", ORIGEM_PRODUCAO)
                 .param("numerosOp", numerosOp)
                 .query(this::mapearOp)

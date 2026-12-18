@@ -10,6 +10,8 @@ import org.springframework.web.server.ResponseStatusException;
 public class OpService {
 
     private static final Set<Integer> FILIAIS = Set.of(1, 3);
+    /** Situações da OP no Sapiens: explodida, liberada, andamento, finalizada, cancelada, suspensa, reabilitada. */
+    private static final Set<String> SITUACOES = Set.of("E", "L", "A", "F", "C", "S", "R");
 
     private final OpRepository repository;
 
@@ -30,8 +32,25 @@ public class OpService {
         if (filtro.codigoFilial() != null && !FILIAIS.contains(filtro.codigoFilial())) {
             throw new IllegalArgumentException("Filial inválida. Use 1 ou 3.");
         }
+        var situacoes = normalizarSituacoes(filtro.situacoes());
         return repository.buscar(new FiltroOps(filtro.dataEntregaInicio(), filtro.dataEntregaFim(),
-                filtro.numeroOp(), normalizar(filtro.codigoComponente()), filtro.larguraMaterial(), filtro.codigoFilial()));
+                filtro.numeroOp(), normalizar(filtro.codigoComponente()), filtro.larguraMaterial(), filtro.codigoFilial(),
+                situacoes));
+    }
+
+    /** Maiúsculas, sem vazios nem repetidos, mantendo a ordem; código desconhecido é erro. */
+    private static List<String> normalizarSituacoes(List<String> situacoes) {
+        var normalizadas = situacoes.stream()
+                .filter(situacao -> situacao != null && !situacao.isBlank())
+                .map(situacao -> situacao.trim().toUpperCase())
+                .distinct()
+                .toList();
+        for (String situacao : normalizadas) {
+            if (!SITUACOES.contains(situacao)) {
+                throw new IllegalArgumentException("Situação inválida: " + situacao + ".");
+            }
+        }
+        return normalizadas;
     }
 
     public List<ComponenteOp> buscarComponentes(long numeroOp) {

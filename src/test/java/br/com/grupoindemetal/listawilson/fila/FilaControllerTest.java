@@ -44,7 +44,7 @@ class FilaControllerTest {
 
     private static OpACustear op(long numero) {
         return new OpACustear(numero, 100, LocalDate.of(2026, 1, 20), "P1", "Produto 1", 10, "Cliente 10",
-                new BigDecimal("330"), new BigDecimal("28.47"));
+                new BigDecimal("330"), new BigDecimal("28.47"), null, null, null);
     }
 
     @Test

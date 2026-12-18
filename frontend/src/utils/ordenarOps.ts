@@ -8,6 +8,9 @@ export type CampoOrdenacao =
   | 'cliente'
   | 'larguraMaterial'
   | 'metrosLineares'
+  | 'quantidadePedido'
+  | 'quantidadeOp'
+  | 'valorItem'
 
 export type Direcao = 'asc' | 'desc'
 export type Ordenacao = { campo: CampoOrdenacao; direcao: Direcao } | null

@@ -131,6 +131,7 @@ export default function FilaPage() {
                 itens={filtrados}
                 selecao={{ selecionadas, onAlternar: alternar, onAlternarTodas: alternarTodas }}
                 onRemover={remover}
+                reiniciarPaginaQuando={filtro}
               />
             </>
           )}

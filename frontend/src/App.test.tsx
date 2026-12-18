@@ -18,6 +18,9 @@ const OP = {
   nomeCliente: 'Cliente 10',
   larguraMaterial: 330,
   metrosLineares: 28.47,
+  quantidadePedido: 1500,
+  quantidadeOp: 780,
+  valorItem: 1234.5,
 }
 
 function simularApi(respostas: Record<string, unknown>, status = 200) {
@@ -234,6 +237,24 @@ it('envia a filial escolhida na busca', async () => {
 
   expect(await screen.findByText('20/01/2026')).toBeTruthy()
   expect(String(fetchMock.mock.calls[0][0])).toBe('/api/ops/a-custear?numeroOp=2902&codigoFilial=3')
+})
+
+it('envia as situações marcadas e, sem marcar nenhuma, não filtra por situação', async () => {
+  const fetchMock = simularApi({ '/api/ops/a-custear': [OP] })
+  renderizar()
+  fireEvent.change(screen.getByLabelText('Nº da OP'), { target: { value: '2902' } })
+  buscar()
+  expect(await screen.findByText('20/01/2026')).toBeTruthy()
+  expect(String(fetchMock.mock.calls[0][0])).toBe('/api/ops/a-custear?numeroOp=2902')
+
+  fireEvent.click(screen.getByLabelText('Situação da OP'))
+  fireEvent.click(screen.getByLabelText('A · Andamento'))
+  fireEvent.click(screen.getByLabelText('L · Liberada'))
+  buscar()
+
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3)) // busca + fila + nova busca
+  const buscas = fetchMock.mock.calls.map((c) => String(c[0])).filter((u) => u.startsWith('/api/ops/a-custear'))
+  expect(buscas[1]).toBe('/api/ops/a-custear?numeroOp=2902&situacoes=A&situacoes=L')
 })
 
 it('oculta OPs já na fila, inclui as selecionadas e as tira da lista', async () => {
@@ -467,4 +488,22 @@ it('mantém a ação em lote desabilitada sem seleção e cancelar a remoção n
   fireEvent.click(await screen.findByRole('button', { name: 'Cancelar' }))
   await waitFor(() => expect(screen.queryByText('Remover a OP 1 da fila?')).toBeNull())
   expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(false)
+})
+
+it('exibe quantidade do pedido, quantidade da OP e valor do item, com traço quando ausentes', async () => {
+  simularApi({
+    '/api/ops/a-custear': [
+      { ...OP, numeroOp: 1, quantidadePedido: 1500, quantidadeOp: 780, valorItem: 1234.5 },
+      { ...OP, numeroOp: 2, quantidadePedido: null, quantidadeOp: null, valorItem: null },
+    ],
+  })
+  renderizar()
+  preencherPeriodo('2026-01-01', '2026-01-31')
+  buscar()
+
+  expect(await screen.findByText('1.500')).toBeTruthy()
+  expect(screen.getByText('780')).toBeTruthy()
+  expect(screen.getByText(/R\$\s1\.234,50/)).toBeTruthy()
+  expect(screen.getAllByText('-')).toHaveLength(3)
+  expect(screen.getByRole('button', { name: /Qtd\. pedido/ })).toBeTruthy()
 })

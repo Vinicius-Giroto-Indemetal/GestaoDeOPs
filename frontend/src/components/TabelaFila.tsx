@@ -1,6 +1,7 @@
 import { Fragment, useMemo, useState } from 'react'
 import { Form } from 'react-bootstrap'
 import type { ItemFila } from '../api/fila'
+import { usePaginacao } from '../hooks/usePaginacao'
 import { ordenarItens, type Ordenacao } from '../utils/ordenarOps'
 import { statusDaOp } from '../utils/statusOp'
 import BadgeStatus from './BadgeStatus'
@@ -11,6 +12,7 @@ import ConfirmarRemocao from './ConfirmarRemocao'
 import DetalhesDaOp from './DetalhesDaOp'
 import { IconeChevron } from './Icones'
 import MenuAcoes from './MenuAcoes'
+import Paginacao from './Paginacao'
 
 /** Seleção das OPs para liberar: as já liberadas não podem ser marcadas. */
 export interface SelecaoFila {
@@ -23,6 +25,8 @@ interface Props {
   itens: ItemFila[]
   selecao: SelecaoFila
   onRemover: (numeroOp: number) => void
+  /** Valor que, ao mudar (ex.: filtro), volta a tabela à página 1. */
+  reiniciarPaginaQuando?: unknown
 }
 
 interface PropsLinha {
@@ -57,7 +61,7 @@ function LinhaFila({ item, selecao, onPedirRemocao }: PropsLinha) {
         ) : (
           <>
             <td className="num celula-numero col-fixa-2">{item.numeroOp}</td>
-            <td colSpan={6} className="sem-dados">
+            <td colSpan={9} className="sem-dados">
               OP não encontrada no Sapiens (não está mais liberada).
             </td>
           </>
@@ -83,7 +87,7 @@ function LinhaFila({ item, selecao, onPedirRemocao }: PropsLinha) {
       </tr>
       {aberta && (
         <tr className="linha-painel" data-status={status}>
-          <td colSpan={10}>
+          <td colSpan={13}>
             <div className="painel">
               <DetalhesDaOp numeroOp={item.numeroOp} />
               <ComponentesDaOp numeroOp={item.numeroOp} />
@@ -96,13 +100,14 @@ function LinhaFila({ item, selecao, onPedirRemocao }: PropsLinha) {
 }
 
 /** Sem ordenação escolhida, mantém a ordem de inclusão devolvida pelo servidor. */
-export default function TabelaFila({ itens, selecao, onRemover }: Props) {
+export default function TabelaFila({ itens, selecao, onRemover, reiniciarPaginaQuando }: Props) {
   const [ordenacao, setOrdenacao] = useState<Ordenacao>(null)
   const [removendo, setRemovendo] = useState<number | null>(null)
   const itensOrdenados = useMemo(
     () => (ordenacao ? ordenarItens(itens, ordenacao, (item) => item.detalhes) : itens),
     [itens, ordenacao],
   )
+  const paginacao = usePaginacao(itensOrdenados, [ordenacao, reiniciarPaginaQuando])
 
   const elegiveis = itens.filter((item) => !item.liberadaParaProducao)
   const todasMarcadas = elegiveis.length > 0 && elegiveis.every((item) => selecao.selecionadas.has(item.numeroOp))
@@ -117,6 +122,9 @@ export default function TabelaFila({ itens, selecao, onRemover }: Props) {
             <col style={{ width: 110 }} />
             <col style={{ width: 160 }} />
             <col />
+            <col style={{ width: 110 }} />
+            <col style={{ width: 110 }} />
+            <col style={{ width: 130 }} />
             <col style={{ width: 300 }} />
             <col style={{ width: 140 }} />
             <col style={{ width: 164 }} />
@@ -142,12 +150,13 @@ export default function TabelaFila({ itens, selecao, onRemover }: Props) {
             </tr>
           </thead>
           <tbody>
-            {itensOrdenados.map((item) => (
+            {paginacao.itens.map((item) => (
               <LinhaFila key={item.numeroOp} item={item} selecao={selecao} onPedirRemocao={setRemovendo} />
             ))}
           </tbody>
         </table>
       </div>
+      <Paginacao {...paginacao} total={itensOrdenados.length} onIrPara={paginacao.irPara} />
       <ConfirmarRemocao
         numeroOp={removendo}
         onCancelar={() => setRemovendo(null)}

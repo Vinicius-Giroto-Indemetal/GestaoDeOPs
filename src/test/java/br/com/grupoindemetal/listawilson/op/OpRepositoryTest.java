@@ -35,26 +35,62 @@ class OpRepositoryTest {
     private void inserirOp(long numorp, String situacao, String dataEntrega) {
         jdbc.sql("insert into e900cop values (2, 1, ?, 100, 'P1', ?, '04', 780)").params(numorp, situacao).update();
         jdbc.sql("insert into e900qdo values (2, '04', ?, 'P1', 1)").param(numorp).update();
-        jdbc.sql("insert into e120ipd values (2, 1, 100, 'P1', 1, " + "DATE '" + dataEntrega + "')").update();
+        jdbc.sql("insert into e120ipd (codemp, codfil, numped, codpro, seqipd, datent) values (2, 1, 100, 'P1', 1, " + "DATE '" + dataEntrega + "')").update();
+    }
+
+    /** Mais uma OP no mesmo pedido/item de {@link #inserirOp}, sem duplicar a linha do pedido. */
+    private void inserirOutraOpDoMesmoPedido(long numorp, String situacao) {
+        jdbc.sql("insert into e900cop values (2, 1, ?, 100, 'P1', ?, '04', 780)").params(numorp, situacao).update();
+        jdbc.sql("insert into e900qdo values (2, '04', ?, 'P1', 1)").param(numorp).update();
     }
 
     @Test
     void retornaOpLiberadaDentroDoPeriodoComDadosDePedidoProdutoECliente() {
         inserirOp(1, "L", "2026-01-20");
+        jdbc.sql("update e120ipd set qtdped = 1500, vlrlpr = 12.5").update();
 
         var resultado = buscar(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31), null, null);
 
         assertEquals(1, resultado.size());
         var op = resultado.get(0);
-        assertEquals(new OpACustear(1, 100, LocalDate.of(2026, 1, 20), "P1", "Produto 1", 10, "Cliente 10", BigDecimal.ZERO, null), op);
+        assertEquals(new OpACustear(1, 100, LocalDate.of(2026, 1, 20), "P1", "Produto 1", 10, "Cliente 10", BigDecimal.ZERO, null,
+                op.quantidadePedido(), op.quantidadeOp(), op.valorItem()), op);
+        assertEquals(0, new BigDecimal("1500").compareTo(op.quantidadePedido()));
+        assertEquals(0, new BigDecimal("780").compareTo(op.quantidadeOp()));
+        assertEquals(0, new BigDecimal("12.5").compareTo(op.valorItem()));
     }
 
     @Test
-    void ignoraOpNaoLiberadaEForaDoPeriodo() {
-        inserirOp(5, "A", "2026-01-20");
+    void ignoraOpForaDoPeriodo() {
+        inserirOp(5, "L", "2026-01-20");
 
-        assertTrue(buscar(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31), null, null).isEmpty());
+        assertEquals(1, buscar(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31), null, null).size());
         assertTrue(buscar(LocalDate.of(2027, 1, 1), LocalDate.of(2027, 1, 31), null, null).isEmpty());
+    }
+
+    private List<Long> numerosPorSituacao(String... situacoes) {
+        return repository.buscar(new FiltroOps(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31), null, null, null, null,
+                List.of(situacoes))).stream().map(OpACustear::numeroOp).sorted().toList();
+    }
+
+    @Test
+    void semSituacaoTrazOpsDeTodasAsSituacoes() {
+        inserirOp(1, "L", "2026-01-20");
+        inserirOutraOpDoMesmoPedido(2, "A");
+        inserirOutraOpDoMesmoPedido(3, "C");
+
+        assertEquals(List.of(1L, 2L, 3L), numerosPorSituacao());
+    }
+
+    @Test
+    void filtraPorUmaOuMaisSituacoes() {
+        inserirOp(1, "L", "2026-01-20");
+        inserirOutraOpDoMesmoPedido(2, "A");
+        inserirOutraOpDoMesmoPedido(3, "C");
+
+        assertEquals(List.of(1L), numerosPorSituacao("L"));
+        assertEquals(List.of(1L, 2L), numerosPorSituacao("L", "A"));
+        assertTrue(numerosPorSituacao("F").isEmpty());
     }
 
     @Test
@@ -113,7 +149,7 @@ class OpRepositoryTest {
     void naoCruzaQuadroDeOutraOrigemComAMesmaNumeracao() {
         jdbc.sql("insert into e900cop values (2, 1, 1, 100, 'P1', 'L', '04', 780)").update();
         jdbc.sql("insert into e900qdo values (2, 'ART', 1, 'P1', 1)").update();
-        jdbc.sql("insert into e120ipd values (2, 1, 100, 'P1', 1, DATE '2026-01-20')").update();
+        jdbc.sql("insert into e120ipd (codemp, codfil, numped, codpro, seqipd, datent) values (2, 1, 100, 'P1', 1, DATE '2026-01-20')").update();
 
         assertTrue(buscar(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31), null, null).isEmpty());
     }
@@ -192,10 +228,12 @@ class OpRepositoryTest {
     }
 
     @Test
-    void buscaPorNumeroIgnoraOpNaoLiberada() {
+    void buscaPorNumeroRespeitaASituacaoEscolhida() {
         inserirOp(5, "A", "2026-01-20");
 
-        assertTrue(repository.buscar(new FiltroOps(null, null, 5L, null, null, null)).isEmpty());
+        assertEquals(1, repository.buscar(new FiltroOps(null, null, 5L, null, null, null)).size());
+        assertEquals(1, repository.buscar(new FiltroOps(null, null, 5L, null, null, null, List.of("A"))).size());
+        assertTrue(repository.buscar(new FiltroOps(null, null, 5L, null, null, null, List.of("L"))).isEmpty());
     }
 
     @Test
@@ -251,7 +289,7 @@ class OpRepositoryTest {
         inserirOp(1, "L", "2026-01-20");
         jdbc.sql("insert into e900cop values (2, 3, 2, 100, 'P1', 'L', '04', 780)").update();
         jdbc.sql("insert into e900qdo values (2, '04', 2, 'P1', 1)").update();
-        jdbc.sql("insert into e120ipd values (2, 3, 100, 'P1', 1, DATE '2026-01-20')").update();
+        jdbc.sql("insert into e120ipd (codemp, codfil, numped, codpro, seqipd, datent) values (2, 3, 100, 'P1', 1, DATE '2026-01-20')").update();
         jdbc.sql("insert into e120ped values (2, 3, 100, 10)").update();
         var inicio = LocalDate.of(2026, 1, 1);
         var fim = LocalDate.of(2026, 1, 31);
@@ -263,15 +301,14 @@ class OpRepositoryTest {
     }
 
     @Test
-    void buscaPorNumerosRespeitandoAsRegrasBase() {
+    void buscaPorNumerosEmQualquerSituacaoRespeitandoEmpresaEOrigem() {
         inserirOp(1, "L", "2026-01-20");
-        jdbc.sql("insert into e900cop values (2, 1, 2, 100, 'P1', 'A', '04', 780)").update();
+        inserirOutraOpDoMesmoPedido(2, "A");
         jdbc.sql("insert into e900cop values (2, 1, 3, 100, 'P1', 'L', 'ART', 780)").update();
 
         var ops = repository.buscarPorNumeros(List.of(1L, 2L, 3L, 999L));
 
-        assertEquals(1, ops.size());
-        assertEquals(1, ops.get(0).numeroOp());
+        assertEquals(List.of(1L, 2L), ops.stream().map(OpACustear::numeroOp).sorted().toList());
         assertTrue(repository.buscarPorNumeros(List.of()).isEmpty());
     }
 

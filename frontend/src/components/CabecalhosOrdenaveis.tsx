@@ -7,6 +7,9 @@ const COLUNAS: { campo: CampoOrdenacao; titulo: string; className?: string }[] =
   { campo: 'dataEntrega', titulo: 'Entrega' },
   { campo: 'produto', titulo: 'Produto' },
   { campo: 'cliente', titulo: 'Cliente' },
+  { campo: 'quantidadePedido', titulo: 'Qtd. pedido', className: 'num' },
+  { campo: 'quantidadeOp', titulo: 'Qtd. OP', className: 'num' },
+  { campo: 'valorItem', titulo: 'Valor do item', className: 'num' },
   { campo: 'larguraMaterial', titulo: 'Largura (mm)', className: 'num' },
   { campo: 'metrosLineares', titulo: 'Metros lineares', className: 'num' },
 ]

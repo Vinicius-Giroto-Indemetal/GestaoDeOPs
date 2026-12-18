@@ -38,7 +38,7 @@ class OpControllerTest {
         var inicio = LocalDate.of(2026, 1, 1);
         var fim = LocalDate.of(2026, 1, 31);
         when(repository.buscar(new FiltroOps(inicio, fim, null, null, null, null)))
-                .thenReturn(List.of(new OpACustear(1, 100, inicio, "P1", "Produto 1", 10, "Cliente 10", new BigDecimal("330"), new BigDecimal("28.47"))));
+                .thenReturn(List.of(new OpACustear(1, 100, inicio, "P1", "Produto 1", 10, "Cliente 10", new BigDecimal("330"), new BigDecimal("28.47"), null, null, null)));
 
         mockMvc.perform(get("/api/ops/a-custear")
                         .param("dataEntregaInicio", "2026-01-01")
@@ -133,7 +133,7 @@ class OpControllerTest {
     void buscaPorNumeroDaOpSemPeriodo() throws Exception {
         when(repository.buscar(new FiltroOps(null, null, 290249L, null, null, null)))
                 .thenReturn(List.of(new OpACustear(290249, 100, LocalDate.of(2026, 1, 1), "P1", "Produto 1", 10,
-                        "Cliente 10", new BigDecimal("330"), new BigDecimal("28.47"))));
+                        "Cliente 10", new BigDecimal("330"), new BigDecimal("28.47"), null, null, null)));
 
         mockMvc.perform(get("/api/ops/a-custear").param("numeroOp", "290249"))
                 .andExpect(status().isOk())
@@ -152,6 +152,16 @@ class OpControllerTest {
         mockMvc.perform(get("/api/ops/a-custear").param("numeroOp", "7").param("codigoFilial", "3"))
                 .andExpect(status().isOk());
         mockMvc.perform(get("/api/ops/a-custear").param("numeroOp", "7").param("codigoFilial", "2"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void repassaSituacoesEscolhidas() throws Exception {
+        when(repository.buscar(new FiltroOps(null, null, 7L, null, null, null, List.of("L", "A")))).thenReturn(List.of());
+
+        mockMvc.perform(get("/api/ops/a-custear").param("numeroOp", "7").param("situacoes", "L", "A"))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/ops/a-custear").param("numeroOp", "7").param("situacoes", "X"))
                 .andExpect(status().isBadRequest());
     }
 

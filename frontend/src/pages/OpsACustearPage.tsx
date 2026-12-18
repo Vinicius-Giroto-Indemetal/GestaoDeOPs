@@ -117,6 +117,7 @@ export default function OpsACustearPage() {
           />
           <TabelaOps
             ops={ops}
+            reiniciarPaginaQuando={encontradas}
             selecao={{ selecionadas, onAlternar: alternar, onAlternarTodas: alternarTodas }}
           />
         </>

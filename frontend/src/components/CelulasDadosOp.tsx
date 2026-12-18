@@ -1,12 +1,12 @@
 import type { OpACustear } from '../api/ops'
 import { formatarData } from '../utils/formatarData'
-import { formatarMetros, formatarNumero } from '../utils/formatarNumero'
+import { formatarMetros, formatarMoeda, formatarNumero } from '../utils/formatarNumero'
 import { diasDeAtraso } from '../utils/statusOp'
 import { IconeRelogio } from './Icones'
 
 const textoAtraso = (dias: number) => `${dias} ${dias === 1 ? 'dia' : 'dias'} de atraso`
 
-/** As sete células de dados da OP, na mesma ordem de {@link CabecalhosOrdenaveis}. */
+/** As dez células de dados da OP, na mesma ordem de {@link CabecalhosOrdenaveis}. */
 export default function CelulasDadosOp({ op }: { op: OpACustear }) {
   const atraso = diasDeAtraso(op.dataEntrega)
   const produto = `${op.codigoProduto} - ${op.descricaoProduto}`
@@ -35,6 +35,9 @@ export default function CelulasDadosOp({ op }: { op: OpACustear }) {
           {cliente}
         </span>
       </td>
+      <td className="num">{op.quantidadePedido === null ? '-' : formatarNumero(op.quantidadePedido)}</td>
+      <td className="num">{op.quantidadeOp === null ? '-' : formatarNumero(op.quantidadeOp)}</td>
+      <td className="num">{op.valorItem === null ? '-' : formatarMoeda(op.valorItem)}</td>
       <td className="num">{formatarNumero(op.larguraMaterial)}</td>
       <td className="num">{op.metrosLineares === null ? '-' : formatarMetros(op.metrosLineares)}</td>
     </>

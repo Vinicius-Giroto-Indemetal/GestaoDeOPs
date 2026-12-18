@@ -21,7 +21,7 @@ class OpServiceTest {
     void delegaAoRepositoryComPeriodoValido() {
         var inicio = LocalDate.of(2026, 1, 1);
         var fim = LocalDate.of(2026, 1, 31);
-        var op = new OpACustear(1, 2, inicio, "P1", "Produto", 3, "Cliente", new BigDecimal("330"), new BigDecimal("28.47"));
+        var op = new OpACustear(1, 2, inicio, "P1", "Produto", 3, "Cliente", new BigDecimal("330"), new BigDecimal("28.47"), null, null, null);
         when(repository.buscar(new FiltroOps(inicio, fim, null, null, null, null))).thenReturn(List.of(op));
 
         assertEquals(List.of(op), buscar(inicio, fim, null, null));
@@ -120,6 +120,21 @@ class OpServiceTest {
         verify(repository).buscar(new FiltroOps(dia, dia, null, null, null, 3));
         assertThrows(IllegalArgumentException.class,
                 () -> service.buscarACustear(new FiltroOps(dia, dia, null, null, null, 2)));
+    }
+
+    @Test
+    void normalizaSituacoesEIgnoraVaziasERepetidas() {
+        var dia = LocalDate.of(2026, 1, 10);
+        service.buscarACustear(new FiltroOps(dia, dia, null, null, null, null, List.of("l", " A ", "L", "")));
+        verify(repository).buscar(new FiltroOps(dia, dia, null, null, null, null, List.of("L", "A")));
+    }
+
+    @Test
+    void rejeitaSituacaoDesconhecida() {
+        var dia = LocalDate.of(2026, 1, 10);
+        assertThrows(IllegalArgumentException.class,
+                () -> service.buscarACustear(new FiltroOps(dia, dia, null, null, null, null, List.of("L", "X"))));
+        verifyNoInteractions(repository);
     }
 
     @Test

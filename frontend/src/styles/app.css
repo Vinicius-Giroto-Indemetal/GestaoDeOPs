@@ -215,7 +215,7 @@ body {
 }
 .tabela-ops {
   width: 100%;
-  min-width: 1240px;
+  min-width: 1580px;
   table-layout: fixed;
   border-collapse: separate;
   border-spacing: 0;
@@ -571,4 +571,35 @@ th[aria-sort] .ordenar__seta,
     transition: none !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* ---------- Paginação ---------- */
+.paginacao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  margin-top: var(--sp-3);
+  font-size: var(--fs-2);
+  color: var(--cinza-700);
+}
+.paginacao__controles {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.paginacao button {
+  padding: var(--sp-2) var(--sp-4);
+  border: 1px solid var(--cinza-200);
+  border-radius: var(--raio-pequeno);
+  background: var(--superficie);
+  color: var(--tinta);
+}
+.paginacao button:hover:not(:disabled) {
+  background: var(--cinza-100);
+}
+.paginacao button:disabled {
+  color: var(--cinza-500);
+  cursor: not-allowed;
 }

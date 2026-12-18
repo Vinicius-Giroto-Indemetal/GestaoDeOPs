@@ -1,12 +1,14 @@
 import { Fragment, useMemo, useState } from 'react'
 import { Form } from 'react-bootstrap'
 import type { OpACustear } from '../api/ops'
+import { usePaginacao } from '../hooks/usePaginacao'
 import { ordenarOps, type Ordenacao } from '../utils/ordenarOps'
 import { statusDaOp } from '../utils/statusOp'
 import CabecalhosOrdenaveis from './CabecalhosOrdenaveis'
 import CelulasDadosOp from './CelulasDadosOp'
 import ComponentesDaOp from './ComponentesDaOp'
 import { IconeChevron } from './Icones'
+import Paginacao from './Paginacao'
 
 /** Seleção das OPs para incluir na fila. */
 export interface SelecaoOps {
@@ -54,7 +56,7 @@ function LinhaOp({ op, selecao }: { op: OpACustear; selecao?: SelecaoOps }) {
       </tr>
       {aberta && (
         <tr className="linha-painel" data-status={status}>
-          <td colSpan={selecao ? 9 : 8}>
+          <td colSpan={selecao ? 12 : 11}>
             <div className="painel">
               <ComponentesDaOp numeroOp={op.numeroOp} />
             </div>
@@ -65,13 +67,24 @@ function LinhaOp({ op, selecao }: { op: OpACustear; selecao?: SelecaoOps }) {
   )
 }
 
-export default function TabelaOps({ ops, selecao }: { ops: OpACustear[]; selecao?: SelecaoOps }) {
+/** `reiniciarPaginaQuando`: valor que, ao mudar (ex.: nova busca), volta a tabela à página 1. */
+export default function TabelaOps({
+  ops,
+  selecao,
+  reiniciarPaginaQuando,
+}: {
+  ops: OpACustear[]
+  selecao?: SelecaoOps
+  reiniciarPaginaQuando?: unknown
+}) {
   const [ordenacao, setOrdenacao] = useState<Ordenacao>(null)
   const opsOrdenadas = useMemo(() => ordenarOps(ops, ordenacao), [ops, ordenacao])
+  const paginacao = usePaginacao(opsOrdenadas, [ordenacao, reiniciarPaginaQuando])
 
   const todasMarcadas = ops.length > 0 && ops.every((op) => selecao?.selecionadas.has(op.numeroOp))
 
   return (
+    <>
     <div className="tabela-rolavel">
       <table className="tabela-ops">
         <colgroup>
@@ -80,6 +93,9 @@ export default function TabelaOps({ ops, selecao }: { ops: OpACustear[]; selecao
           <col style={{ width: 110 }} />
           <col style={{ width: 160 }} />
           <col />
+          <col style={{ width: 110 }} />
+          <col style={{ width: 110 }} />
+          <col style={{ width: 130 }} />
           <col style={{ width: 300 }} />
           <col style={{ width: 140 }} />
           <col style={{ width: 164 }} />
@@ -104,11 +120,13 @@ export default function TabelaOps({ ops, selecao }: { ops: OpACustear[]; selecao
           </tr>
         </thead>
         <tbody>
-          {opsOrdenadas.map((op) => (
+          {paginacao.itens.map((op) => (
             <LinhaOp key={`${op.numeroOp}-${op.numeroPedido}`} op={op} selecao={selecao} />
           ))}
         </tbody>
       </table>
     </div>
+    <Paginacao {...paginacao} total={opsOrdenadas.length} onIrPara={paginacao.irPara} />
+    </>
   )
 }

@@ -28,9 +28,10 @@ public class OpController {
             @RequestParam(required = false) Long numeroOp,
             @RequestParam(required = false) String codigoComponente,
             @RequestParam(required = false) BigDecimal larguraMaterial,
-            @RequestParam(required = false) Integer codigoFilial) {
+            @RequestParam(required = false) Integer codigoFilial,
+            @RequestParam(required = false) List<String> situacoes) {
         var filtro = new FiltroOps(dataEntregaInicio, dataEntregaFim, numeroOp, codigoComponente, larguraMaterial,
-                codigoFilial);
+                codigoFilial, situacoes);
         return ApiResponse.ok(service.buscarACustear(filtro));
     }
 
