@@ -2,6 +2,7 @@ target/
 node_modules/
 dist/
 logs/*.log
+logs/*.gz
 .idea/
 *.iml
 .vscode/
