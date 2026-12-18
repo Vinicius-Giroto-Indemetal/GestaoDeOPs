@@ -31,6 +31,7 @@ Organiza a lista de O.Ps a custear. Backend e frontend separados; idioma do cód
 ## Convenções definidas ao longo do projeto
 - Alterações no SQL de consulta (otimização, filtros, joins) só depois de combinar com o Vinicius; o SQL base veio do Sapiens e deve ser mantido fiel.
 - Filial (`E900COP.CODFIL`): filtro opcional, só 1 ou 3 são válidas; sem escolha, traz todas.
+- Fila de OPs (tabela `ops` no MariaDB): "na fila" = `ativa`; remover só desativa (a linha fica de histórico) e reincluir reativa indo para o fim; ordem de inclusão = `created_at, id`. Os dados exibidos de cada OP vêm do Oracle por número da OP.
 - Componentes: o filtro de OPs usa `EXISTS` em `e900cmo` (uma linha por OP, nunca JOIN); a lista de componentes de uma OP é endpoint próprio (`/api/ops/{numeroOp}/componentes`), carregada sob demanda. Numeração de OP repete entre origens (`04` produção, `ART`), então consultas por OP sempre incluem `codori`.
 - Largura do material (regra do Sapiens, calculada no SQL sobre o produto da OP): `USU_DIAPRO > 0 ? USU_DIAPRO*USU_NUMCAR + USU_TAMESQ + USU_ESPHOR : LARPRO*USU_NUMCAR + USU_TAMESQ + USU_ESPHOR`; campos nulos contam como 0. Filtro por valor exato.
 - Metros lineares da OP (regra do Sapiens, SQL sobre o produto da OP): `((USU_DIAPRO > 0 ? USU_DIAPRO : ALTPRO) + USU_ESPVER) * E900COP.QTDPRV / 1000 / USU_NUMCAR`; nulos contam como 0 e carreiras zero resulta em nulo.

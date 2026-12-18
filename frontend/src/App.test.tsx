@@ -101,7 +101,7 @@ it('ordena pela tabela: entrega por padrão e ciclo crescente, decrescente, padr
     screen
       .getAllByRole('row')
       .slice(1)
-      .map((linha) => linha.querySelector('td')!.textContent)
+      .map((linha) => linha.querySelectorAll('td')[1].textContent)
   const cabecalho = () => screen.getByRole('button', { name: /Largura \(mm\)/ })
 
   expect(ordemDasOps()).toEqual(['2', '3', '1']) // padrão: entrega crescente
@@ -232,4 +232,72 @@ it('envia a filial escolhida na busca', async () => {
 
   expect(await screen.findByText('20/01/2026')).toBeTruthy()
   expect(String(fetchMock.mock.calls[0][0])).toBe('/api/ops/a-custear?numeroOp=2902&codigoFilial=3')
+})
+
+it('seleciona OPs e inclui na fila, marcando as que já estão nela', async () => {
+  const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+    const caminho = String(url).split('?')[0]
+    let data: unknown = []
+    if (caminho === '/api/ops/a-custear') data = [OP, { ...OP, numeroOp: 2 }, { ...OP, numeroOp: 3 }]
+    if (caminho === '/api/fila/numeros') data = [3]
+    if (caminho === '/api/fila' && init?.method === 'POST') data = [3, 1, 2]
+    return new Response(JSON.stringify({ status: 'success', message: null, data }), { status: 200 })
+  })
+  renderizar()
+  preencherPeriodo('2026-01-01', '2026-01-31')
+  buscar()
+  await screen.findAllByText('20/01/2026')
+
+  expect(screen.getByText('Na fila')).toBeTruthy()
+  expect((screen.getByLabelText('Selecionar OP 3') as HTMLInputElement).disabled).toBe(true)
+
+  fireEvent.click(screen.getByLabelText('Selecionar todas as OPs'))
+  fireEvent.click(screen.getByRole('button', { name: 'Incluir selecionadas (2)' }))
+
+  expect(await screen.findByText('2 OP(s) incluída(s) na fila.')).toBeTruthy()
+  const chamadaPost = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST')!
+  expect(String(chamadaPost[0])).toBe('/api/fila')
+  expect(JSON.parse(String(chamadaPost[1]!.body))).toEqual({ numerosOp: [1, 2] })
+  expect(screen.getAllByText('Na fila')).toHaveLength(3)
+})
+
+it('mostra a fila, libera, remove e sinaliza OP que saiu do Sapiens', async () => {
+  const itens = [
+    { numeroOp: 1, liberadaParaProducao: false, incluidaEm: '2026-01-05T08:30:00', detalhes: OP },
+    { numeroOp: 9, liberadaParaProducao: true, incluidaEm: '2026-01-05T09:00:00', detalhes: null },
+  ]
+  const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
+    const data = String(url) === '/api/fila' ? itens : null
+    return new Response(JSON.stringify({ status: 'success', message: null, data }), { status: 200 })
+  })
+  render(
+    <MemoryRouter initialEntries={['/fila']}>
+      <App />
+    </MemoryRouter>,
+  )
+
+  expect(await screen.findByText('05/01/2026 08:30')).toBeTruthy()
+  expect(screen.getByText(/OP não encontrada no Sapiens/)).toBeTruthy()
+  expect(screen.getByText(/2 OP\(s\) na fila · Total: 28,47 m lineares/)).toBeTruthy()
+
+  fireEvent.click(screen.getByLabelText('Liberar OP 1 para produção'))
+  await waitFor(() => {
+    const patch = fetchMock.mock.calls.find(([, init]) => init?.method === 'PATCH')!
+    expect(String(patch[0])).toBe('/api/fila/1/liberada')
+    expect(JSON.parse(String(patch[1]!.body))).toEqual({ liberada: true })
+  })
+
+  fireEvent.click(screen.getAllByRole('button', { name: 'Remover' })[0])
+  await waitFor(() => {
+    const remocao = fetchMock.mock.calls.find(([, init]) => init?.method === 'DELETE')!
+    expect(String(remocao[0])).toBe('/api/fila/1')
+  })
+})
+
+it('navega entre a busca e a fila pelo menu', async () => {
+  simularApi({ '/api/fila': [] })
+  renderizar()
+  fireEvent.click(screen.getByRole('link', { name: 'Fila' }))
+
+  expect(await screen.findByText('A fila está vazia.')).toBeTruthy()
 })

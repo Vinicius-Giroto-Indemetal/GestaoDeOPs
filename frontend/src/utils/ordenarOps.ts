@@ -36,11 +36,23 @@ function comparar(a: number | string, b: number | string): number {
   return String(a).localeCompare(String(b), 'pt-BR', { numeric: true })
 }
 
-/** Sem ordenação escolhida, usa a data de entrega crescente. Desempata pelo número da OP. */
-export function ordenarOps(ops: OpACustear[], ordenacao: Ordenacao): OpACustear[] {
-  const { campo, direcao } = ordenacao ?? ORDENACAO_PADRAO
+/** Ordena itens que carregam uma OP (ex.: itens da fila); os sem OP vão para o fim. Desempata pelo número da OP. */
+export function ordenarItens<T>(
+  itens: T[],
+  ordenacao: { campo: CampoOrdenacao; direcao: Direcao },
+  extrairOp: (item: T) => OpACustear | null,
+): T[] {
+  const { campo, direcao } = ordenacao
   const sinal = direcao === 'asc' ? 1 : -1
-  return [...ops].sort(
-    (a, b) => sinal * comparar(chave(a, campo), chave(b, campo)) || a.numeroOp - b.numeroOp,
-  )
+  return [...itens].sort((a, b) => {
+    const opA = extrairOp(a)
+    const opB = extrairOp(b)
+    if (!opA || !opB) return Number(!opA) - Number(!opB)
+    return sinal * comparar(chave(opA, campo), chave(opB, campo)) || opA.numeroOp - opB.numeroOp
+  })
+}
+
+/** Sem ordenação escolhida, usa a data de entrega crescente. */
+export function ordenarOps(ops: OpACustear[], ordenacao: Ordenacao): OpACustear[] {
+  return ordenarItens(ops, ordenacao ?? ORDENACAO_PADRAO, (op) => op)
 }

@@ -61,3 +61,18 @@ it('ordena metros lineares colocando os nulos primeiro no crescente', () => {
   expect(numeros(ordenarOps(ops, { campo: 'metrosLineares', direcao: 'asc' }))).toEqual([2, 3, 1])
   expect(numeros(ordenarOps(ops, { campo: 'metrosLineares', direcao: 'desc' }))).toEqual([1, 3, 2])
 })
+
+it('ordena itens com OP opcional deixando os sem OP no fim', async () => {
+  const { ordenarItens } = await import('./ordenarOps')
+  const itens = [
+    { id: 'a', op: op(1, '2026-01-20', 300) },
+    { id: 'b', op: null },
+    { id: 'c', op: op(2, '2026-01-05', 500) },
+  ]
+
+  const asc = ordenarItens(itens, { campo: 'dataEntrega', direcao: 'asc' }, (i) => i.op)
+  const desc = ordenarItens(itens, { campo: 'dataEntrega', direcao: 'desc' }, (i) => i.op)
+
+  expect(asc.map((i) => i.id)).toEqual(['c', 'a', 'b'])
+  expect(desc.map((i) => i.id)).toEqual(['a', 'c', 'b'])
+})

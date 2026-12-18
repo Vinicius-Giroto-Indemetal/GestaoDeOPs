@@ -42,3 +42,12 @@ export const post = <T>(url: string, body: unknown) =>
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   })
+
+export const patch = <T>(url: string, body: unknown) =>
+  requisicao<T>(url, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+
+export const del = <T>(url: string) => requisicao<T>(url, { method: 'DELETE' })
