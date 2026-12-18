@@ -261,4 +261,17 @@ class OpRepositoryTest {
         assertEquals(1, filial3.size());
         assertEquals(2, filial3.get(0).numeroOp());
     }
+
+    @Test
+    void buscaPorNumerosRespeitandoAsRegrasBase() {
+        inserirOp(1, "L", "2026-01-20");
+        jdbc.sql("insert into e900cop values (2, 1, 2, 100, 'P1', 'A', '04', 780)").update();
+        jdbc.sql("insert into e900cop values (2, 1, 3, 100, 'P1', 'L', 'ART', 780)").update();
+
+        var ops = repository.buscarPorNumeros(List.of(1L, 2L, 3L, 999L));
+
+        assertEquals(1, ops.size());
+        assertEquals(1, ops.get(0).numeroOp());
+        assertTrue(repository.buscarPorNumeros(List.of()).isEmpty());
+    }
 }

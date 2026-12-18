@@ -1,5 +1,8 @@
 package br.com.grupoindemetal.listawilson.op;
 
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -70,6 +73,8 @@ public class OpRepository {
     private static final String FILTRO_PERIODO = "and ipd.datent between :dataInicio and :dataFim\n";
 
     private static final String FILTRO_FILIAL = "and cop.codfil = :codigoFilial\n";
+
+    private static final String FILTRO_NUMEROS_OP = "and cop.numorp in (:numerosOp)\n";
 
     private static final String FILTRO_NUMERO_OP = "and cop.numorp = :numeroOp\n";
 
@@ -142,19 +147,37 @@ public class OpRepository {
 
         return jdbc.sql(sql.toString())
                 .params(params)
-                .query((rs, rowNum) -> new OpACustear(
-                        rs.getLong("numorp"),
-                        rs.getLong("numped"),
-                        rs.getDate("datent").toLocalDate(),
-                        rs.getString("codpro"),
-                        rs.getString("despro"),
-                        rs.getLong("codcli"),
-                        rs.getString("nomcli"),
-                        rs.getBigDecimal("larguramat"),
-                        rs.getBigDecimal("metroslin")))
+                .query(this::mapearOp)
                 .list();
     }
 
+    private OpACustear mapearOp(ResultSet rs, int rowNum) throws SQLException {
+        return new OpACustear(
+                rs.getLong("numorp"),
+                rs.getLong("numped"),
+                rs.getDate("datent").toLocalDate(),
+                rs.getString("codpro"),
+                rs.getString("despro"),
+                rs.getLong("codcli"),
+                rs.getString("nomcli"),
+                rs.getBigDecimal("larguramat"),
+                rs.getBigDecimal("metroslin"));
+    }
+
+
+    /** As mesmas regras base da lista a custear (empresa, situação liberada, origem), restritas aos números informados. */
+    public List<OpACustear> buscarPorNumeros(Collection<Long> numerosOp) {
+        if (numerosOp.isEmpty()) {
+            return List.of();
+        }
+        return jdbc.sql(SQL_OPS_A_CUSTEAR + FILTRO_NUMEROS_OP)
+                .param("empresa", EMPRESA)
+                .param("situacao", SITUACAO_LIBERADA)
+                .param("origem", ORIGEM_PRODUCAO)
+                .param("numerosOp", numerosOp)
+                .query(this::mapearOp)
+                .list();
+    }
 
     public List<ComponenteOp> buscarComponentes(long numeroOp) {
         return jdbc.sql(SQL_COMPONENTES_DA_OP)
