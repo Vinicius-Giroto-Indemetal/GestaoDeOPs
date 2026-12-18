@@ -1,11 +1,16 @@
 import { Fragment, useMemo, useState } from 'react'
-import { Badge, Button, Form, Table } from 'react-bootstrap'
+import { Form } from 'react-bootstrap'
 import type { ItemFila } from '../api/fila'
 import { ordenarItens, type Ordenacao } from '../utils/ordenarOps'
+import { statusDaOp } from '../utils/statusOp'
+import BadgeStatus from './BadgeStatus'
 import CabecalhosOrdenaveis from './CabecalhosOrdenaveis'
 import CelulasDadosOp from './CelulasDadosOp'
 import ComponentesDaOp from './ComponentesDaOp'
+import ConfirmarRemocao from './ConfirmarRemocao'
 import DetalhesDaOp from './DetalhesDaOp'
+import { IconeChevron } from './Icones'
+import MenuAcoes from './MenuAcoes'
 
 /** Seleção das OPs para liberar: as já liberadas não podem ser marcadas. */
 export interface SelecaoFila {
@@ -20,13 +25,25 @@ interface Props {
   onRemover: (numeroOp: number) => void
 }
 
-function LinhaFila({ item, selecao, onRemover }: { item: ItemFila } & Omit<Props, 'itens'>) {
+interface PropsLinha {
+  item: ItemFila
+  selecao: SelecaoFila
+  onPedirRemocao: (numeroOp: number) => void
+}
+
+function LinhaFila({ item, selecao, onPedirRemocao }: PropsLinha) {
   const [aberta, setAberta] = useState(false)
+  const status = statusDaOp(item.detalhes?.dataEntrega ?? null, item.liberadaParaProducao)
 
   return (
     <Fragment>
-      <tr>
-        <td>
+      <tr
+        className="linha-op"
+        data-status={status}
+        data-aberta={aberta}
+        data-selecionada={selecao.selecionadas.has(item.numeroOp)}
+      >
+        <td className="col-fixa-1">
           <Form.Check
             type="checkbox"
             aria-label={`Selecionar OP ${item.numeroOp}`}
@@ -39,29 +56,38 @@ function LinhaFila({ item, selecao, onRemover }: { item: ItemFila } & Omit<Props
           <CelulasDadosOp op={item.detalhes} />
         ) : (
           <>
-            <td>{item.numeroOp}</td>
-            <td colSpan={6} className="text-muted">
+            <td className="num celula-numero col-fixa-2">{item.numeroOp}</td>
+            <td colSpan={6} className="sem-dados">
               OP não encontrada no Sapiens (não está mais liberada).
             </td>
           </>
         )}
-        <td>{item.liberadaParaProducao ? <Badge bg="success">Liberada</Badge> : '-'}</td>
-        <td className="text-nowrap">
-          {item.detalhes && (
-            <Button size="sm" variant="outline-secondary" className="me-2" onClick={() => setAberta(!aberta)}>
-              {aberta ? 'Ocultar' : 'Detalhes'}
-            </Button>
-          )}
-          <Button size="sm" variant="outline-danger" onClick={() => onRemover(item.numeroOp)}>
-            Remover
-          </Button>
+        <td>
+          <BadgeStatus status={status === 'liberada' || status === 'desconhecida' ? status : 'pendente'} />
+        </td>
+        <td>
+          <div className="acoes">
+            <button
+              type="button"
+              className="botao-icone"
+              aria-expanded={aberta}
+              aria-label={`${aberta ? 'Ocultar' : 'Mostrar'} detalhes da OP ${item.numeroOp}`}
+              disabled={!item.detalhes}
+              onClick={() => setAberta(!aberta)}
+            >
+              <IconeChevron className="botao-icone__seta" />
+            </button>
+            <MenuAcoes numeroOp={item.numeroOp} onRemover={() => onPedirRemocao(item.numeroOp)} />
+          </div>
         </td>
       </tr>
       {aberta && (
-        <tr>
-          <td colSpan={10} className="bg-light">
-            <DetalhesDaOp numeroOp={item.numeroOp} />
-            <ComponentesDaOp numeroOp={item.numeroOp} />
+        <tr className="linha-painel" data-status={status}>
+          <td colSpan={10}>
+            <div className="painel">
+              <DetalhesDaOp numeroOp={item.numeroOp} />
+              <ComponentesDaOp numeroOp={item.numeroOp} />
+            </div>
           </td>
         </tr>
       )}
@@ -72,6 +98,7 @@ function LinhaFila({ item, selecao, onRemover }: { item: ItemFila } & Omit<Props
 /** Sem ordenação escolhida, mantém a ordem de inclusão devolvida pelo servidor. */
 export default function TabelaFila({ itens, selecao, onRemover }: Props) {
   const [ordenacao, setOrdenacao] = useState<Ordenacao>(null)
+  const [removendo, setRemovendo] = useState<number | null>(null)
   const itensOrdenados = useMemo(
     () => (ordenacao ? ordenarItens(itens, ordenacao, (item) => item.detalhes) : itens),
     [itens, ordenacao],
@@ -81,28 +108,54 @@ export default function TabelaFila({ itens, selecao, onRemover }: Props) {
   const todasMarcadas = elegiveis.length > 0 && elegiveis.every((item) => selecao.selecionadas.has(item.numeroOp))
 
   return (
-    <Table striped hover responsive size="sm" className="align-middle">
-      <thead>
-        <tr>
-          <th>
-            <Form.Check
-              type="checkbox"
-              aria-label="Selecionar todas as OPs"
-              disabled={elegiveis.length === 0}
-              checked={todasMarcadas}
-              onChange={selecao.onAlternarTodas}
-            />
-          </th>
-          <CabecalhosOrdenaveis ordenacao={ordenacao} onOrdenar={setOrdenacao} />
-          <th>Liberada</th>
-          <th />
-        </tr>
-      </thead>
-      <tbody>
-        {itensOrdenados.map((item) => (
-          <LinhaFila key={item.numeroOp} item={item} selecao={selecao} onRemover={onRemover} />
-        ))}
-      </tbody>
-    </Table>
+    <>
+      <div className="tabela-rolavel">
+        <table className="tabela-ops">
+          <colgroup>
+            <col style={{ width: 44 }} />
+            <col style={{ width: 110 }} />
+            <col style={{ width: 110 }} />
+            <col style={{ width: 160 }} />
+            <col />
+            <col style={{ width: 300 }} />
+            <col style={{ width: 140 }} />
+            <col style={{ width: 164 }} />
+            <col style={{ width: 148 }} />
+            <col style={{ width: 88 }} />
+          </colgroup>
+          <thead>
+            <tr>
+              <th className="col-fixa-1">
+                <Form.Check
+                  type="checkbox"
+                  aria-label="Selecionar todas as OPs"
+                  disabled={elegiveis.length === 0}
+                  checked={todasMarcadas}
+                  onChange={selecao.onAlternarTodas}
+                />
+              </th>
+              <CabecalhosOrdenaveis ordenacao={ordenacao} onOrdenar={setOrdenacao} />
+              <th scope="col">Status</th>
+              <th>
+                <span className="visually-hidden">Ações</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {itensOrdenados.map((item) => (
+              <LinhaFila key={item.numeroOp} item={item} selecao={selecao} onPedirRemocao={setRemovendo} />
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <ConfirmarRemocao
+        numeroOp={removendo}
+        onCancelar={() => setRemovendo(null)}
+        onConfirmar={(numeroOp) => {
+          setRemovendo(null)
+          onRemover(numeroOp)
+        }}
+      />
+    </>
   )
 }

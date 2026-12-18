@@ -20,6 +20,7 @@ Organiza a lista de O.Ps a custear. Backend e frontend separados; idioma do cód
 - DTOs de entrada/saída como `record`; nunca expor entidade/modelo de persistência direto.
 - Toda resposta usa o envelope `ApiResponse` (`status`, `message`, `data`); erros tratados em `GlobalExceptionHandler` (sem stack trace ao cliente).
 - Endpoints sob `/api/<feature>`.
+- **Visual**: cores, tipografia (Archivo variável), espaço e raios vêm só de `frontend/src/styles/tokens.css`; ciano = liberada, magenta = entrega atrasada, amarelo = pendente (nunca decoração) e o status nunca aparece só por cor. A tira na borda esquerda de cada linha codifica o status.
 - **Frontend**: `api/` (um arquivo por recurso, usa `http.ts` que já desembrulha `data`), `pages/` (telas/rotas), `components/` (reutilizáveis), tipos junto do módulo que os usa. Componentes pequenos; lógica de dados em hooks (`hooks/`) quando for compartilhada.
 
 ## Convenções

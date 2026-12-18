@@ -1,16 +1,16 @@
 import { useEffect, useState } from 'react'
-import { Alert, Col, Row, Spinner } from 'react-bootstrap'
+import { Alert, Spinner } from 'react-bootstrap'
 import { buscarDetalheDaOp, type DetalheOp } from '../api/ops'
-import { formatarNumero } from '../utils/formatarNumero'
+import { formatarMetros, formatarNumero } from '../utils/formatarNumero'
 
 const numeroOuTraco = (valor: number | null) => (valor === null ? '-' : formatarNumero(valor))
 
 function Campo({ rotulo, valor }: { rotulo: string; valor: string }) {
   return (
-    <Col xs={6} md={4} lg={2}>
-      <div className="text-muted small">{rotulo}</div>
-      <div className="fw-semibold">{valor}</div>
-    </Col>
+    <div>
+      <dt>{rotulo}</dt>
+      <dd>{valor}</dd>
+    </div>
   )
 }
 
@@ -28,8 +28,21 @@ export default function DetalhesDaOp({ numeroOp }: { numeroOp: number }) {
     }
   }, [numeroOp])
 
-  if (erro) return <Alert variant="danger" className="mb-2">{erro}</Alert>
-  if (!detalhe) return <Spinner size="sm" animation="border" role="status" aria-label="Carregando detalhes" />
+  if (erro) {
+    return (
+      <Alert variant="danger" className="m-3">
+        {erro}
+        <span className="dica">Feche o painel e abra de novo para tentar outra vez.</span>
+      </Alert>
+    )
+  }
+  if (!detalhe) {
+    return (
+      <div className="painel__carregando">
+        <Spinner size="sm" animation="border" role="status" aria-label="Carregando detalhes" />
+      </div>
+    )
+  }
 
   const dimensoes =
     detalhe.largura === null || detalhe.altura === null
@@ -37,14 +50,14 @@ export default function DetalhesDaOp({ numeroOp }: { numeroOp: number }) {
       : `${formatarNumero(detalhe.largura)} x ${formatarNumero(detalhe.altura)}`
 
   return (
-    <Row className="g-3 mb-3">
+    <dl className="faixa-resumo">
       <Campo rotulo="Dimensões (mm)" valor={dimensoes} />
       <Campo rotulo="Nº de carreiras" valor={numeroOuTraco(detalhe.numeroCarreiras)} />
       <Campo rotulo="Qtd. etiquetas" valor={numeroOuTraco(detalhe.quantidadeEtiquetas)} />
       <Campo rotulo="Puxada" valor={formatarNumero(detalhe.puxada)} />
       <Campo rotulo="Quantidade prevista" valor={numeroOuTraco(detalhe.quantidadePrevista)} />
       <Campo rotulo="Largura do material (mm)" valor={formatarNumero(detalhe.larguraMaterial)} />
-      <Campo rotulo="Metragem (m)" valor={numeroOuTraco(detalhe.metrosLineares)} />
-    </Row>
+      <Campo rotulo="Metragem (m)" valor={detalhe.metrosLineares === null ? '-' : formatarMetros(detalhe.metrosLineares)} />
+    </dl>
   )
 }

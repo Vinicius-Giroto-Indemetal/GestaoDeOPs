@@ -152,7 +152,7 @@ it('exibe os metros lineares formatados e traço quando não há cálculo', asyn
   preencherPeriodo('2026-01-01', '2026-01-31')
   buscar()
 
-  expect(await screen.findByText('1.234,5')).toBeTruthy()
+  expect(await screen.findByText('1.234,50')).toBeTruthy()
   expect(screen.getByText('-')).toBeTruthy()
 })
 
@@ -168,7 +168,8 @@ it('exibe o total de metros lineares das OPs listadas', async () => {
   preencherPeriodo('2026-01-01', '2026-01-31')
   buscar()
 
-  expect(await screen.findByText(/3 OP\(s\) encontrada\(s\) · Total: 1\.234,75 m lineares/)).toBeTruthy()
+  expect(await screen.findByText('3 OPs encontradas')).toBeTruthy()
+  expect(screen.getByText('1.234,75 m lineares')).toBeTruthy()
 })
 
 it('exibe os componentes da OP ao expandir a linha', async () => {
@@ -182,12 +183,12 @@ it('exibe os componentes da OP ao expandir a linha', async () => {
   preencherPeriodo('2026-01-01', '2026-01-31')
   buscar()
 
-  fireEvent.click(await screen.findByRole('button', { name: 'Componentes' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Mostrar componentes da OP 1' }))
   expect(await screen.findByText('FASSON PP')).toBeTruthy()
   expect(screen.getByText('BOPP METALIZADO')).toBeTruthy()
   expect(screen.getByText('0,02495')).toBeTruthy()
 
-  fireEvent.click(screen.getByRole('button', { name: 'Ocultar' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Ocultar componentes da OP 1' }))
   expect(screen.queryByText('FASSON PP')).toBeNull()
 })
 
@@ -250,13 +251,13 @@ it('oculta OPs já na fila, inclui as selecionadas e as tira da lista', async ()
   await screen.findAllByText('20/01/2026')
 
   expect(screen.queryByLabelText('Selecionar OP 3')).toBeNull()
-  expect(screen.getByText(/2 OP\(s\) encontrada\(s\)/)).toBeTruthy()
-  expect(screen.getByText(/1 OP\(s\) já estão na fila e não são exibidas/)).toBeTruthy()
+  expect(screen.getByText('2 OPs encontradas')).toBeTruthy()
+  expect(screen.getByText('1 já está na fila e não é exibida')).toBeTruthy()
 
   fireEvent.click(screen.getByLabelText('Selecionar todas as OPs'))
   fireEvent.click(screen.getByRole('button', { name: 'Incluir selecionadas (2)' }))
 
-  expect(await screen.findByText('2 OP(s) incluída(s) na fila.')).toBeTruthy()
+  expect(await screen.findByText('2 OPs incluídas na fila')).toBeTruthy()
   await waitFor(() => expect(screen.queryByText('Processando...')).toBeNull())
   const chamadaPost = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST')!
   expect(String(chamadaPost[0])).toBe('/api/fila')
@@ -305,9 +306,9 @@ it('mostra a fila, libera em lote com pop-up bloqueante, remove e sinaliza OP qu
     </MemoryRouter>,
   )
 
-  expect(await screen.findByText(/3 OP\(s\) na fila/)).toBeTruthy()
+  expect(await screen.findByText('3 OPs na fila')).toBeTruthy()
   expect(screen.getByText(/OP não encontrada no Sapiens/)).toBeTruthy()
-  expect(screen.getByText('Liberada', { selector: '.badge' })).toBeTruthy()
+  expect(screen.getByText('Liberada', { selector: '.status-badge' })).toBeTruthy()
   expect((screen.getByLabelText('Selecionar OP 2') as HTMLInputElement).disabled).toBe(true)
   expect(screen.queryByText('Processando...')).toBeNull()
 
@@ -315,14 +316,18 @@ it('mostra a fila, libera em lote com pop-up bloqueante, remove e sinaliza OP qu
   fireEvent.click(screen.getByRole('button', { name: 'Liberar selecionadas (2)' }))
 
   expect(await screen.findByText('Processando...')).toBeTruthy()
-  expect(screen.getByText('Liberando 2 OP(s) para produção')).toBeTruthy()
+  expect(screen.getByText('Liberando 2 OPs para produção')).toBeTruthy()
   concluirLiberacao()
-  expect(await screen.findByText('2 OP(s) liberada(s) para produção.')).toBeTruthy()
+  expect(await screen.findByText('2 OPs liberadas')).toBeTruthy()
   await waitFor(() => expect(screen.queryByText('Processando...')).toBeNull())
   const liberacao = fetchMock.mock.calls.find(([url]) => String(url) === '/api/fila/liberacao')!
   expect(JSON.parse(String(liberacao[1]!.body))).toEqual({ numerosOp: [1, 9] })
 
-  fireEvent.click(screen.getAllByRole('button', { name: 'Remover' })[0])
+  fireEvent.click(screen.getByRole('button', { name: 'Mais ações da OP 1' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Remover da fila' }))
+  expect(await screen.findByText('Remover a OP 1 da fila?')).toBeTruthy()
+  expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(false)
+  fireEvent.click(screen.getByRole('button', { name: 'Remover OP' }))
   expect(await screen.findByText('OP 1 removida da fila.')).toBeTruthy()
   const remocao = fetchMock.mock.calls.find(([, init]) => init?.method === 'DELETE')!
   expect(String(remocao[0])).toBe('/api/fila/1')
@@ -341,7 +346,7 @@ it('fecha o pop-up e mostra o erro quando a liberação falha', async () => {
       <App />
     </MemoryRouter>,
   )
-  await screen.findByText(/1 OP\(s\) na fila/)
+  await screen.findByText('1 OP na fila')
 
   fireEvent.click(screen.getByLabelText('Selecionar OP 1'))
   fireEvent.click(screen.getByRole('button', { name: 'Liberar selecionadas (1)' }))
@@ -377,10 +382,11 @@ const ITENS_FILA = [
 
 it('filtra a fila por liberada e limpa o filtro', async () => {
   renderizarFila(ITENS_FILA)
-  await screen.findByText(/OP\(s\) na fila/)
+  await screen.findByText(/OPs? na fila/)
 
   fireEvent.change(screen.getByLabelText('Liberada'), { target: { value: 'sim' } })
-  expect(screen.getByText(/1 de 3 OP\(s\) na fila · Total: 28,47 m lineares/)).toBeTruthy()
+  expect(screen.getByText(/1 de 3 OPs na fila/)).toBeTruthy()
+  expect(screen.getByText('28,47 m lineares')).toBeTruthy()
   expect(screen.queryByLabelText('Selecionar OP 2')).toBeNull()
 
   fireEvent.change(screen.getByLabelText('Liberada'), { target: { value: 'nao' } })
@@ -388,7 +394,7 @@ it('filtra a fila por liberada e limpa o filtro', async () => {
   expect(screen.queryByLabelText('Selecionar OP 1')).toBeNull()
 
   fireEvent.click(screen.getByRole('button', { name: 'Limpar filtro' }))
-  expect(screen.getByText(/^3 OP\(s\) na fila/)).toBeTruthy()
+  expect(screen.getByText('3 OPs na fila')).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Limpar filtro' })).toBeNull()
 })
 
@@ -417,9 +423,9 @@ it('abre os detalhes da OP na fila com dimensões, puxada e quantidades', async 
       <App />
     </MemoryRouter>,
   )
-  await screen.findByText(/OP\(s\) na fila/)
+  await screen.findByText(/OPs? na fila/)
 
-  fireEvent.click(screen.getByRole('button', { name: 'Detalhes' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Mostrar detalhes da OP 1' }))
 
   expect(await screen.findByText('70 x 180')).toBeTruthy()
   expect(screen.getByText('1.000')).toBeTruthy()
@@ -429,4 +435,36 @@ it('abre os detalhes da OP na fila com dimensões, puxada e quantidades', async 
   expect(screen.getAllByText('330').length).toBe(2) // coluna da tabela + painel
   expect(screen.getByText('90,59')).toBeTruthy()
   expect(fetchMock.mock.calls.some(([url]) => String(url) === '/api/ops/1/detalhes')).toBe(true)
+})
+
+it('mostra os dias de atraso em entregas vencidas e some nas que estão no prazo', async () => {
+  const amanha = new Date(Date.now() + 86_400_000)
+  const noPrazo = `${amanha.getFullYear()}-${String(amanha.getMonth() + 1).padStart(2, '0')}-${String(amanha.getDate()).padStart(2, '0')}`
+  simularApi({ '/api/ops/a-custear': [{ ...OP, dataEntrega: '2000-01-01' }, { ...OP, numeroOp: 2, dataEntrega: noPrazo }] })
+  renderizar()
+  preencherPeriodo('2000-01-01', '2100-01-01')
+  buscar()
+
+  expect(await screen.findAllByText(/dias de atraso/)).toHaveLength(1)
+  expect(screen.getByText('1 atrasada')).toBeTruthy()
+})
+
+it('mantém a ação em lote desabilitada sem seleção e cancelar a remoção não grava', async () => {
+  const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
+    const data = String(url) === '/api/fila' ? [ITENS_FILA[0]] : []
+    return new Response(JSON.stringify({ status: 'success', message: null, data }), { status: 200 })
+  })
+  render(
+    <MemoryRouter initialEntries={['/fila']}>
+      <App />
+    </MemoryRouter>,
+  )
+  await screen.findByText(/OPs? na fila/)
+  expect((screen.getByRole('button', { name: 'Liberar selecionadas (0)' }) as HTMLButtonElement).disabled).toBe(true)
+
+  fireEvent.click(screen.getByRole('button', { name: 'Mais ações da OP 1' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Remover da fila' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Cancelar' }))
+  await waitFor(() => expect(screen.queryByText('Remover a OP 1 da fila?')).toBeNull())
+  expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(false)
 })

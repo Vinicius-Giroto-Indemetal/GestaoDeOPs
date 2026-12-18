@@ -8,9 +8,9 @@ interface Props {
 
 export default function FiltroFila({ filtro, onChange }: Props) {
   return (
-    <Form onSubmit={(e) => e.preventDefault()} className="mb-3">
+    <Form onSubmit={(e) => e.preventDefault()} className="painel-filtros">
       <Row className="g-3 align-items-end">
-        <Col xs={12} sm={6} md={3}>
+        <Col xs={12} sm={6} md={3} lg={2}>
           <Form.Group controlId="filtroLiberada">
             <Form.Label>Liberada</Form.Label>
             <Form.Select

@@ -1,13 +1,16 @@
-import { useMemo, useState } from 'react'
-import { Alert, Button } from 'react-bootstrap'
+import { useCallback, useMemo, useState } from 'react'
+import { Alert } from 'react-bootstrap'
 import { incluirNaFila, numerosNaFila } from '../api/fila'
 import { buscarOpsACustear, type FiltrosOps, type OpACustear } from '../api/ops'
+import BarraDeAcao from '../components/BarraDeAcao'
 import ModalProcessando from '../components/ModalProcessando'
 import FiltroOps from '../components/FiltroOps'
 import TabelaOps from '../components/TabelaOps'
+import Toast from '../components/Toast'
 import { useProcessamento } from '../hooks/useProcessamento'
-import { formatarNumero } from '../utils/formatarNumero'
+import { contarOps, contarOpsComAdjetivo, formatarMetros } from '../utils/formatarNumero'
 import { somarMetrosLineares } from '../utils/somarMetrosLineares'
+import { diasDeAtraso } from '../utils/statusOp'
 
 export default function OpsACustearPage() {
   const [encontradas, setEncontradas] = useState<OpACustear[] | null>(null)
@@ -19,8 +22,13 @@ export default function OpsACustearPage() {
   const { processando, processar } = useProcessamento()
 
   // OPs que já estão na fila não aparecem na lista a custear.
-  const ops = useMemo(() => encontradas?.filter((op) => !naFila.has(op.numeroOp)) ?? null, [encontradas, naFila])
+  const ops = useMemo(
+    () => encontradas?.filter((op) => !naFila.has(op.numeroOp)) ?? null,
+    [encontradas, naFila],
+  )
   const ocultas = (encontradas?.length ?? 0) - (ops?.length ?? 0)
+  const atrasadas = ops?.filter((op) => diasDeAtraso(op.dataEntrega) > 0).length ?? 0
+  const fecharToast = useCallback(() => setMensagem(''), [])
 
   async function buscar(filtros: FiltrosOps) {
     setCarregando(true)
@@ -44,11 +52,11 @@ export default function OpsACustearPage() {
     setMensagem('')
     const numeros = [...selecionadas]
     try {
-      await processar(`Incluindo ${numeros.length} OP(s) na fila`, async () => {
+      await processar(`Incluindo ${contarOps(numeros.length)} na fila`, async () => {
         setNaFila(new Set(await incluirNaFila(numeros)))
       })
       setSelecionadas(new Set())
-      setMensagem(`${numeros.length} OP(s) incluída(s) na fila.`)
+      setMensagem(`${contarOpsComAdjetivo(numeros.length, 'incluída', 'incluídas')} na fila`)
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Erro ao incluir na fila.')
     }
@@ -69,35 +77,50 @@ export default function OpsACustearPage() {
   return (
     <>
       <ModalProcessando acao={processando} />
-      <h1 className="h3 mb-4">OPs a custear</h1>
+      <Toast mensagem={mensagem} onFechar={fecharToast} />
+      <h1 className="pagina__titulo">OPs</h1>
       <FiltroOps carregando={carregando} onBuscar={buscar} />
-      <div className="mt-4">
-        {erro && <Alert variant="danger">{erro}</Alert>}
-        {mensagem && <Alert variant="success">{mensagem}</Alert>}
-        {encontradas && encontradas.length === 0 && <Alert variant="info">Nenhuma OP encontrada.</Alert>}
-        {ops && ops.length === 0 && encontradas && encontradas.length > 0 && (
-          <Alert variant="info">Todas as OPs encontradas já estão na fila.</Alert>
-        )}
-        {ops && ops.length > 0 && (
-          <>
-            <div className="d-flex justify-content-between align-items-center mb-2">
-              <p className="mb-0">
-                {ops.length} OP(s) encontrada(s) · Total: {formatarNumero(somarMetrosLineares(ops))} m lineares
-                {ocultas > 0 && (
-                  <span className="text-muted"> · {ocultas} OP(s) já estão na fila e não são exibidas</span>
-                )}
-              </p>
-              <Button size="sm" disabled={selecionadas.size === 0} onClick={incluirSelecionadas}>
-                Incluir selecionadas ({selecionadas.size})
-              </Button>
-            </div>
-            <TabelaOps
-              ops={ops}
-              selecao={{ selecionadas, onAlternar: alternar, onAlternarTodas: alternarTodas }}
-            />
-          </>
-        )}
-      </div>
+      {erro && (
+        <Alert variant="danger">
+          {erro}
+          <span className="dica">Confira os filtros e clique em Buscar de novo.</span>
+        </Alert>
+      )}
+      {encontradas && encontradas.length === 0 && (
+        <Alert variant="info">
+          Nenhuma OP encontrada.
+          <span className="dica">Amplie o período de entrega ou limpe os outros filtros.</span>
+        </Alert>
+      )}
+      {ops && ops.length === 0 && encontradas && encontradas.length > 0 && (
+        <Alert variant="info">
+          Todas as OPs encontradas já estão na fila.
+          <span className="dica">Veja a tela Fila para liberá-las.</span>
+        </Alert>
+      )}
+      {ops && ops.length > 0 && (
+        <>
+          <BarraDeAcao
+            resumo={[
+              { texto: `${contarOps(ops.length)} ${ops.length === 1 ? 'encontrada' : 'encontradas'}` },
+              ...(atrasadas > 0
+                ? [{ texto: `${atrasadas} ${atrasadas === 1 ? 'atrasada' : 'atrasadas'}`, cor: 'var(--status-atrasada)' }]
+                : []),
+              { texto: `${formatarMetros(somarMetrosLineares(ops))} m lineares` },
+              ...(ocultas > 0
+                ? [{ texto: `${ocultas} já ${ocultas === 1 ? 'está' : 'estão'} na fila e não ${ocultas === 1 ? 'é exibida' : 'são exibidas'}`, discreto: true }]
+                : []),
+            ]}
+            rotuloAcao="Incluir selecionadas"
+            selecionadas={selecionadas.size}
+            onAcao={incluirSelecionadas}
+          />
+          <TabelaOps
+            ops={ops}
+            selecao={{ selecionadas, onAlternar: alternar, onAlternarTodas: alternarTodas }}
+          />
+        </>
+      )}
     </>
   )
 }

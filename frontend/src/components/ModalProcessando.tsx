@@ -6,8 +6,8 @@ export default function ModalProcessando({ acao }: { acao: string | null }) {
     <Modal show={acao !== null} backdrop="static" keyboard={false} centered aria-label="Processando">
       <Modal.Body className="text-center py-4">
         <Spinner animation="border" role="status" aria-hidden="true" className="mb-3" />
-        <h2 className="h5">Processando...</h2>
-        <p className="mb-0 text-muted">{acao}</p>
+        <h2 className="modal-titulo">Processando...</h2>
+        <p className="mb-0 text-secondary">{acao}</p>
       </Modal.Body>
     </Modal>
   )

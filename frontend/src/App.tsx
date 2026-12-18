@@ -1,29 +1,29 @@
 import { NavLink, Route, Routes } from 'react-router-dom'
-import { Container, Nav, Navbar } from 'react-bootstrap'
 import FilaPage from './pages/FilaPage'
 import OpsACustearPage from './pages/OpsACustearPage'
 
 export default function App() {
   return (
     <>
-      <Navbar bg="light" className="border-bottom">
-        <Container>
-          <Nav>
-            <Nav.Link as={NavLink} to="/" end>
-              OPs a custear
-            </Nav.Link>
-            <Nav.Link as={NavLink} to="/fila">
+      <header className="cabecalho">
+        <div className="cabecalho__interno">
+          <span className="cabecalho__marca">Lista de OPs</span>
+          <nav className="cabecalho__nav" aria-label="Principal">
+            <NavLink className="cabecalho__link" to="/" end>
+              OPs
+            </NavLink>
+            <NavLink className="cabecalho__link" to="/fila">
               Fila
-            </Nav.Link>
-          </Nav>
-        </Container>
-      </Navbar>
-      <Container className="py-4">
+            </NavLink>
+          </nav>
+        </div>
+      </header>
+      <main className="pagina">
         <Routes>
           <Route path="/" element={<OpsACustearPage />} />
           <Route path="/fila" element={<FilaPage />} />
         </Routes>
-      </Container>
+      </main>
     </>
   )
 }

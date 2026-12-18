@@ -1,13 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Alert, Button, Spinner } from 'react-bootstrap'
+import { Alert, Spinner } from 'react-bootstrap'
+import { Link } from 'react-router-dom'
 import { liberarNaFila, listarFila, removerDaFila, type ItemFila } from '../api/fila'
+import BarraDeAcao from '../components/BarraDeAcao'
 import FiltroFila from '../components/FiltroFila'
 import ModalProcessando from '../components/ModalProcessando'
 import TabelaFila from '../components/TabelaFila'
+import Toast from '../components/Toast'
 import { useProcessamento } from '../hooks/useProcessamento'
-import { formatarNumero } from '../utils/formatarNumero'
+import { contarOps, contarOpsComAdjetivo, formatarMetros } from '../utils/formatarNumero'
 import { FILTRO_FILA_VAZIO, filtrarFila, filtroFilaAtivo } from '../utils/filtrarFila'
 import { somarMetrosLineares } from '../utils/somarMetrosLineares'
+import { diasDeAtraso } from '../utils/statusOp'
 
 export default function FilaPage() {
   const [itens, setItens] = useState<ItemFila[] | null>(null)
@@ -50,9 +54,9 @@ export default function FilaPage() {
   function liberarSelecionadas() {
     const numeros = [...selecionadas]
     executar(
-      `Liberando ${numeros.length} OP(s) para produção`,
+      `Liberando ${contarOps(numeros.length)} para produção`,
       () => liberarNaFila(numeros),
-      `${numeros.length} OP(s) liberada(s) para produção.`,
+      contarOpsComAdjetivo(numeros.length, 'liberada', 'liberadas'),
     )
   }
 
@@ -62,6 +66,11 @@ export default function FilaPage() {
 
   const filtrados = useMemo(() => filtrarFila(itens ?? [], filtro), [itens, filtro])
   const ops = filtrados.flatMap((item) => (item.detalhes ? [item.detalhes] : []))
+  const liberadas = filtrados.filter((item) => item.liberadaParaProducao).length
+  const atrasadas = filtrados.filter(
+    (item) => !item.liberadaParaProducao && item.detalhes && diasDeAtraso(item.detalhes.dataEntrega) > 0,
+  ).length
+  const fecharToast = useCallback(() => setMensagem(''), [])
 
   function alternar(numeroOp: number) {
     const proxima = new Set(selecionadas)
@@ -78,27 +87,46 @@ export default function FilaPage() {
   return (
     <>
       <ModalProcessando acao={processando} />
-      <h1 className="h3 mb-4">Fila de OPs</h1>
-      {erro && <Alert variant="danger">{erro}</Alert>}
-      {mensagem && <Alert variant="success">{mensagem}</Alert>}
+      <Toast mensagem={mensagem} onFechar={fecharToast} />
+      <h1 className="pagina__titulo">Fila de OPs</h1>
+      {erro && (
+        <Alert variant="danger">
+          {erro}
+          <span className="dica">Atualize a página. Se o erro continuar, avise o suporte.</span>
+        </Alert>
+      )}
       {!itens && !erro && <Spinner animation="border" role="status" aria-label="Carregando fila" />}
-      {itens && itens.length === 0 && <Alert variant="info">A fila está vazia.</Alert>}
+      {itens && itens.length === 0 && (
+        <Alert variant="info">
+          A fila está vazia.
+          <span className="dica">
+            Inclua OPs a partir da tela <Link to="/">OPs</Link>.
+          </span>
+        </Alert>
+      )}
       {itens && itens.length > 0 && (
         <>
           <FiltroFila filtro={filtro} onChange={setFiltro} />
           {filtrados.length === 0 ? (
-            <Alert variant="info">Nenhuma OP na fila com esses filtros.</Alert>
+            <Alert variant="info">
+              Nenhuma OP na fila com esses filtros.
+              <span className="dica">Mude o filtro ou use Limpar filtro.</span>
+            </Alert>
           ) : (
             <>
-              <div className="d-flex justify-content-between align-items-center mb-2">
-                <p className="mb-0">
-                  {filtroFilaAtivo(filtro) ? `${filtrados.length} de ${itens.length}` : itens.length} OP(s) na fila ·
-                  Total: {formatarNumero(somarMetrosLineares(ops))} m lineares
-                </p>
-                <Button size="sm" disabled={selecionadas.size === 0} onClick={liberarSelecionadas}>
-                  Liberar selecionadas ({selecionadas.size})
-                </Button>
-              </div>
+              <BarraDeAcao
+                resumo={[
+                  {
+                    texto: `${filtroFilaAtivo(filtro) ? `${filtrados.length} de ${itens.length}` : itens.length} ${itens.length === 1 ? 'OP' : 'OPs'} na fila`,
+                  },
+                  { texto: `${liberadas} ${liberadas === 1 ? 'liberada' : 'liberadas'}`, cor: 'var(--status-liberada)' },
+                  { texto: `${atrasadas} ${atrasadas === 1 ? 'atrasada' : 'atrasadas'}`, cor: 'var(--status-atrasada)' },
+                  { texto: `${formatarMetros(somarMetrosLineares(ops))} m lineares` },
+                ]}
+                rotuloAcao="Liberar selecionadas"
+                selecionadas={selecionadas.size}
+                onAcao={liberarSelecionadas}
+              />
               <TabelaFila
                 itens={filtrados}
                 selecao={{ selecionadas, onAlternar: alternar, onAlternarTodas: alternarTodas }}
