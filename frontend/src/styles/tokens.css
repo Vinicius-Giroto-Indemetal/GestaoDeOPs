@@ -1,0 +1,61 @@
+/* Tokens de design: única fonte de cor, tipografia, espaço e raio.
+   Ciano, magenta e amarelo são cores de status (liberada, atrasada, pendente), nunca decoração. */
+:root {
+  /* Cor */
+  --papel: #f3f4f2;
+  --superficie: #ffffff;
+  --tinta: #14213d;
+  --ciano: #0a8fbf;
+  --ciano-texto: #066a8e;
+  --ciano-fundo: #dff2f9;
+  --magenta: #c2185b;
+  --magenta-fundo: #fbe6ee;
+  --amarelo: #e0a100;
+  --amarelo-fundo: #fff3cc;
+  --cinza-700: #4a5468;
+  --cinza-500: #6b7385;
+  --cinza-200: #d9dcd6;
+  --cinza-100: #ecefea;
+  --selecao: #e7ecf5;
+
+  /* Status (a tira de cada linha lê estas variáveis) */
+  --status-liberada: var(--ciano);
+  --status-atrasada: var(--magenta);
+  --status-pendente: var(--amarelo);
+  --status-desconhecida: var(--cinza-500);
+
+  /* Tipografia: Archivo variável, largura (wdth) muda entre título, cabeçalho e dado */
+  --fonte: 'Archivo Variable', 'Archivo', system-ui, sans-serif;
+  --largura-titulo: 112%;
+  --largura-cabecalho: 88%;
+  --largura-texto: 100%;
+  --fs-1: 0.8125rem; /* 13 */
+  --fs-2: 0.9375rem; /* 15 */
+  --fs-3: 1rem; /* 16 */
+  --fs-4: 1.125rem; /* 18 */
+  --fs-5: 1.5rem; /* 24 */
+  --fs-6: 2rem; /* 32 */
+  --medida: 72ch;
+
+  /* Espaço (base 4) e raio */
+  --sp-1: 0.25rem;
+  --sp-2: 0.5rem;
+  --sp-3: 0.75rem;
+  --sp-4: 1rem;
+  --sp-5: 1.5rem;
+  --sp-6: 2rem;
+  --sp-8: 3rem;
+  --raio-pequeno: 3px;
+  --raio-medio: 6px;
+  --foco: 2px solid var(--tinta);
+
+  /* Bootstrap lê estas variáveis: o que não é sobrescrito em app.css herda os tokens */
+  --bs-body-font-family: var(--fonte);
+  --bs-body-font-size: var(--fs-3);
+  --bs-body-color: var(--tinta);
+  --bs-body-bg: var(--papel);
+  --bs-secondary-color: var(--cinza-700);
+  --bs-border-color: var(--cinza-200);
+  --bs-border-radius: var(--raio-pequeno);
+  --bs-link-color: var(--ciano-texto);
+}

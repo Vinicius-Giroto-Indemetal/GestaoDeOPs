@@ -28,9 +28,9 @@ export default function FiltroOps({ carregando, onBuscar }: Props) {
   }
 
   return (
-    <Form onSubmit={enviar}>
+    <Form onSubmit={enviar} className="painel-filtros">
       <Row className="g-3 align-items-end">
-        <Col xs={12} sm={6} md={2}>
+        <Col xs={12} sm={6} md={2} lg={2}>
           <Form.Group controlId="numeroOp">
             <Form.Label>Nº da OP</Form.Label>
             <Form.Control
@@ -42,7 +42,7 @@ export default function FiltroOps({ carregando, onBuscar }: Props) {
             />
           </Form.Group>
         </Col>
-        <Col xs={12} sm={6} md={2}>
+        <Col xs={12} sm={6} md={2} lg={2}>
           <Form.Group controlId="dataInicio">
             <Form.Label>Entrega de</Form.Label>
             <Form.Control
@@ -53,7 +53,7 @@ export default function FiltroOps({ carregando, onBuscar }: Props) {
             />
           </Form.Group>
         </Col>
-        <Col xs={12} sm={6} md={2}>
+        <Col xs={12} sm={6} md={2} lg={2}>
           <Form.Group controlId="dataFim">
             <Form.Label>Entrega até</Form.Label>
             <Form.Control
@@ -68,7 +68,7 @@ export default function FiltroOps({ carregando, onBuscar }: Props) {
             </Form.Control.Feedback>
           </Form.Group>
         </Col>
-        <Col xs={12} sm={6} md={3}>
+        <Col xs={12} sm={6} md={3} lg={2}>
           <Form.Group controlId="codigoComponente">
             <Form.Label>Componente (opcional)</Form.Label>
             <Form.Control
@@ -81,7 +81,7 @@ export default function FiltroOps({ carregando, onBuscar }: Props) {
             />
           </Form.Group>
         </Col>
-        <Col xs={12} sm={6} md={3}>
+        <Col xs={12} sm={6} md={3} lg={2}>
           <Form.Group controlId="larguraMaterial">
             <Form.Label>Largura do material (mm)</Form.Label>
             <Form.Control
@@ -93,7 +93,7 @@ export default function FiltroOps({ carregando, onBuscar }: Props) {
             />
           </Form.Group>
         </Col>
-        <Col xs={12} sm={6} md={2}>
+        <Col xs={12} sm={6} md={2} lg={1}>
           <Form.Group controlId="codigoFilial">
             <Form.Label>Filial</Form.Label>
             <Form.Select value={codigoFilial} onChange={(e) => setCodigoFilial(e.target.value)}>
@@ -103,8 +103,8 @@ export default function FiltroOps({ carregando, onBuscar }: Props) {
             </Form.Select>
           </Form.Group>
         </Col>
-        <Col xs={12} sm={6} md={2}>
-          <Button type="submit" disabled={carregando || periodoInvalido}>
+        <Col xs={12} sm={6} md={2} lg={1}>
+          <Button type="submit" className="w-100" disabled={carregando || periodoInvalido}>
             {carregando ? 'Buscando...' : 'Buscar'}
           </Button>
         </Col>

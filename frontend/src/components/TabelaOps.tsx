@@ -1,10 +1,12 @@
 import { Fragment, useMemo, useState } from 'react'
-import { Button, Form, Table } from 'react-bootstrap'
+import { Form } from 'react-bootstrap'
 import type { OpACustear } from '../api/ops'
 import { ordenarOps, type Ordenacao } from '../utils/ordenarOps'
+import { statusDaOp } from '../utils/statusOp'
 import CabecalhosOrdenaveis from './CabecalhosOrdenaveis'
 import CelulasDadosOp from './CelulasDadosOp'
 import ComponentesDaOp from './ComponentesDaOp'
+import { IconeChevron } from './Icones'
 
 /** Seleção das OPs para incluir na fila. */
 export interface SelecaoOps {
@@ -15,12 +17,18 @@ export interface SelecaoOps {
 
 function LinhaOp({ op, selecao }: { op: OpACustear; selecao?: SelecaoOps }) {
   const [aberta, setAberta] = useState(false)
+  const status = statusDaOp(op.dataEntrega, false)
 
   return (
     <Fragment>
-      <tr>
+      <tr
+        className="linha-op"
+        data-status={status}
+        data-aberta={aberta}
+        data-selecionada={selecao?.selecionadas.has(op.numeroOp) ?? false}
+      >
         {selecao && (
-          <td>
+          <td className="col-fixa-1">
             <Form.Check
               type="checkbox"
               aria-label={`Selecionar OP ${op.numeroOp}`}
@@ -30,16 +38,26 @@ function LinhaOp({ op, selecao }: { op: OpACustear; selecao?: SelecaoOps }) {
           </td>
         )}
         <CelulasDadosOp op={op} />
-        <td className="text-nowrap">
-          <Button size="sm" variant="outline-secondary" onClick={() => setAberta(!aberta)}>
-            {aberta ? 'Ocultar' : 'Componentes'}
-          </Button>
+        <td>
+          <div className="acoes">
+            <button
+              type="button"
+              className="botao-icone"
+              aria-expanded={aberta}
+              aria-label={`${aberta ? 'Ocultar' : 'Mostrar'} componentes da OP ${op.numeroOp}`}
+              onClick={() => setAberta(!aberta)}
+            >
+              <IconeChevron className="botao-icone__seta" />
+            </button>
+          </div>
         </td>
       </tr>
       {aberta && (
-        <tr>
-          <td colSpan={selecao ? 9 : 8} className="bg-light">
-            <ComponentesDaOp numeroOp={op.numeroOp} />
+        <tr className="linha-painel" data-status={status}>
+          <td colSpan={selecao ? 9 : 8}>
+            <div className="painel">
+              <ComponentesDaOp numeroOp={op.numeroOp} />
+            </div>
           </td>
         </tr>
       )}
@@ -54,28 +72,43 @@ export default function TabelaOps({ ops, selecao }: { ops: OpACustear[]; selecao
   const todasMarcadas = ops.length > 0 && ops.every((op) => selecao?.selecionadas.has(op.numeroOp))
 
   return (
-    <Table striped hover responsive size="sm" className="align-middle">
-      <thead>
-        <tr>
-          {selecao && (
+    <div className="tabela-rolavel">
+      <table className="tabela-ops">
+        <colgroup>
+          {selecao && <col style={{ width: 44 }} />}
+          <col style={{ width: 110 }} />
+          <col style={{ width: 110 }} />
+          <col style={{ width: 160 }} />
+          <col />
+          <col style={{ width: 300 }} />
+          <col style={{ width: 140 }} />
+          <col style={{ width: 164 }} />
+          <col style={{ width: 56 }} />
+        </colgroup>
+        <thead>
+          <tr>
+            {selecao && (
+              <th className="col-fixa-1">
+                <Form.Check
+                  type="checkbox"
+                  aria-label="Selecionar todas as OPs"
+                  checked={todasMarcadas}
+                  onChange={selecao.onAlternarTodas}
+                />
+              </th>
+            )}
+            <CabecalhosOrdenaveis ordenacao={ordenacao} onOrdenar={setOrdenacao} colunaPadrao="dataEntrega" />
             <th>
-              <Form.Check
-                type="checkbox"
-                aria-label="Selecionar todas as OPs"
-                checked={todasMarcadas}
-                onChange={selecao.onAlternarTodas}
-              />
+              <span className="visually-hidden">Ações</span>
             </th>
-          )}
-          <CabecalhosOrdenaveis ordenacao={ordenacao} onOrdenar={setOrdenacao} colunaPadrao="dataEntrega" />
-          <th />
-        </tr>
-      </thead>
-      <tbody>
-        {opsOrdenadas.map((op) => (
-          <LinhaOp key={`${op.numeroOp}-${op.numeroPedido}`} op={op} selecao={selecao} />
-        ))}
-      </tbody>
-    </Table>
+          </tr>
+        </thead>
+        <tbody>
+          {opsOrdenadas.map((op) => (
+            <LinhaOp key={`${op.numeroOp}-${op.numeroPedido}`} op={op} selecao={selecao} />
+          ))}
+        </tbody>
+      </table>
+    </div>
   )
 }
