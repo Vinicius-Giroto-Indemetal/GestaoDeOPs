@@ -91,13 +91,14 @@ class OpControllerTest {
     @Test
     void retornaComponentesDaOp() throws Exception {
         when(repository.buscarComponentes(290249))
-                .thenReturn(List.of(new ComponenteOp(1, "C1", "001", "Componente 1", "BOPP")));
+                .thenReturn(List.of(new ComponenteOp(1, "C1", "001", "Componente 1", "BOPP", new java.math.BigDecimal("0.02495"))));
 
         mockMvc.perform(get("/api/ops/290249/componentes"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data[0].codigoComponente").value("C1"))
                 .andExpect(jsonPath("$.data[0].descricao").value("Componente 1"))
-                .andExpect(jsonPath("$.data[0].familia").value("BOPP"));
+                .andExpect(jsonPath("$.data[0].familia").value("BOPP"))
+                .andExpect(jsonPath("$.data[0].quantidadePrevista").value(0.02495));
     }
 
     @Test

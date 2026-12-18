@@ -1,3 +1,3 @@
-/** Formata em pt-BR com até 2 casas decimais. */
-export const formatarNumero = (valor: number) =>
-  valor.toLocaleString('pt-BR', { maximumFractionDigits: 2 })
+/** Formata em pt-BR com até `casas` casas decimais (padrão 2). */
+export const formatarNumero = (valor: number, casas = 2) =>
+  valor.toLocaleString('pt-BR', { maximumFractionDigits: casas })

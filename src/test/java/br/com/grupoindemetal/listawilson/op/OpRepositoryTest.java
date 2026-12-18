@@ -101,12 +101,12 @@ class OpRepositoryTest {
         var componentes = repository.buscarComponentes(7);
 
         assertEquals(List.of(
-                new ComponenteOp(1, "C1", "001", "Componente 1", "BOPP"),
-                new ComponenteOp(2, "C2", "001", "Componente 2", "BOPP")), componentes);
+                new ComponenteOp(1, "C1", "001", "Componente 1", "BOPP", new java.math.BigDecimal("0.02495")),
+                new ComponenteOp(2, "C2", "001", "Componente 2", "BOPP", new java.math.BigDecimal("0.02495"))), componentes);
     }
 
     private void inserirComponente(long numorp, String origem, int seq, String codigo) {
-        jdbc.sql("insert into e900cmo values (2, ?, ?, ?, ?, '001')").params(origem, numorp, seq, codigo).update();
+        jdbc.sql("insert into e900cmo (codemp, codori, numorp, seqcmp, codcmp, codder, qtdprv) values (2, ?, ?, ?, ?, '001', 0.02495)").params(origem, numorp, seq, codigo).update();
     }
 
     @Test

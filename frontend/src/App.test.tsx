@@ -175,7 +175,7 @@ it('exibe os componentes da OP ao expandir a linha', async () => {
   simularApi({
     '/api/ops/a-custear': [OP],
     '/api/ops/1/componentes': [
-      { sequencia: 1, codigoComponente: '01.010.00037', derivacao: '330', descricao: 'FASSON PP', familia: 'BOPP METALIZADO' },
+      { sequencia: 1, codigoComponente: '01.010.00037', derivacao: '330', descricao: 'FASSON PP', familia: 'BOPP METALIZADO', quantidadePrevista: 0.02495 },
     ],
   })
   renderizar()
@@ -185,6 +185,7 @@ it('exibe os componentes da OP ao expandir a linha', async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'Componentes' }))
   expect(await screen.findByText('FASSON PP')).toBeTruthy()
   expect(screen.getByText('BOPP METALIZADO')).toBeTruthy()
+  expect(screen.getByText('0,02495')).toBeTruthy()
 
   fireEvent.click(screen.getByRole('button', { name: 'Ocultar' }))
   expect(screen.queryByText('FASSON PP')).toBeNull()

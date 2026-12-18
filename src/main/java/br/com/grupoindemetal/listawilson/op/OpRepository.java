@@ -110,7 +110,7 @@ public class OpRepository {
 
     private static final String SQL_COMPONENTES_DA_OP = """
             select
-                cmo.seqcmp, cmo.codcmp, cmo.codder, pro.despro, fam.desfam
+                cmo.seqcmp, cmo.codcmp, cmo.codder, pro.despro, fam.desfam, cmo.qtdprv
             from e900cmo cmo
                 inner join e075pro pro
                     on pro.codpro = cmo.codcmp
@@ -226,7 +226,8 @@ public class OpRepository {
                         rs.getString("codcmp"),
                         rs.getString("codder"),
                         rs.getString("despro"),
-                        rs.getString("desfam")))
+                        rs.getString("desfam"),
+                        rs.getBigDecimal("qtdprv")))
                 .list();
     }
 }

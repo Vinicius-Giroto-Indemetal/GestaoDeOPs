@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Alert, Spinner, Table } from 'react-bootstrap'
 import { buscarComponentesDaOp, type ComponenteOp } from '../api/ops'
+import { formatarNumero } from '../utils/formatarNumero'
 
 export default function ComponentesDaOp({ numeroOp }: { numeroOp: number }) {
   const [componentes, setComponentes] = useState<ComponenteOp[] | null>(null)
@@ -29,6 +30,7 @@ export default function ComponentesDaOp({ numeroOp }: { numeroOp: number }) {
           <th>Derivação</th>
           <th>Descrição</th>
           <th>Família</th>
+          <th className="text-end">Qtd. prevista</th>
         </tr>
       </thead>
       <tbody>
@@ -39,6 +41,7 @@ export default function ComponentesDaOp({ numeroOp }: { numeroOp: number }) {
             <td>{c.derivacao}</td>
             <td>{c.descricao}</td>
             <td>{c.familia}</td>
+            <td className="text-end">{c.quantidadePrevista === null ? '-' : formatarNumero(c.quantidadePrevista, 5)}</td>
           </tr>
         ))}
       </tbody>

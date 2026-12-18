@@ -18,6 +18,7 @@ export interface ComponenteOp {
   derivacao: string
   descricao: string
   familia: string
+  quantidadePrevista: number | null
 }
 
 export interface FiltrosOps {
