@@ -1,14 +1,13 @@
 import { Fragment, useMemo, useState } from 'react'
-import { Badge, Button, Form, Table } from 'react-bootstrap'
+import { Button, Form, Table } from 'react-bootstrap'
 import type { OpACustear } from '../api/ops'
 import { ordenarOps, type Ordenacao } from '../utils/ordenarOps'
 import CabecalhosOrdenaveis from './CabecalhosOrdenaveis'
 import CelulasDadosOp from './CelulasDadosOp'
 import ComponentesDaOp from './ComponentesDaOp'
 
-/** Seleção para incluir na fila: OPs já na fila aparecem com selo e não podem ser marcadas. */
+/** Seleção das OPs para incluir na fila. */
 export interface SelecaoOps {
-  naFila: Set<number>
   selecionadas: Set<number>
   onAlternar: (numeroOp: number) => void
   onAlternarTodas: () => void
@@ -16,7 +15,6 @@ export interface SelecaoOps {
 
 function LinhaOp({ op, selecao }: { op: OpACustear; selecao?: SelecaoOps }) {
   const [aberta, setAberta] = useState(false)
-  const naFila = selecao?.naFila.has(op.numeroOp) ?? false
 
   return (
     <Fragment>
@@ -26,7 +24,6 @@ function LinhaOp({ op, selecao }: { op: OpACustear; selecao?: SelecaoOps }) {
             <Form.Check
               type="checkbox"
               aria-label={`Selecionar OP ${op.numeroOp}`}
-              disabled={naFila}
               checked={selecao.selecionadas.has(op.numeroOp)}
               onChange={() => selecao.onAlternar(op.numeroOp)}
             />
@@ -34,11 +31,6 @@ function LinhaOp({ op, selecao }: { op: OpACustear; selecao?: SelecaoOps }) {
         )}
         <CelulasDadosOp op={op} />
         <td className="text-nowrap">
-          {naFila && (
-            <Badge bg="success" className="me-2">
-              Na fila
-            </Badge>
-          )}
           <Button size="sm" variant="outline-secondary" onClick={() => setAberta(!aberta)}>
             {aberta ? 'Ocultar' : 'Componentes'}
           </Button>
@@ -59,9 +51,7 @@ export default function TabelaOps({ ops, selecao }: { ops: OpACustear[]; selecao
   const [ordenacao, setOrdenacao] = useState<Ordenacao>(null)
   const opsOrdenadas = useMemo(() => ordenarOps(ops, ordenacao), [ops, ordenacao])
 
-  const elegiveis = selecao ? ops.filter((op) => !selecao.naFila.has(op.numeroOp)) : []
-  const todasMarcadas =
-    elegiveis.length > 0 && elegiveis.every((op) => selecao?.selecionadas.has(op.numeroOp))
+  const todasMarcadas = ops.length > 0 && ops.every((op) => selecao?.selecionadas.has(op.numeroOp))
 
   return (
     <Table striped hover responsive size="sm" className="align-middle">
@@ -72,7 +62,6 @@ export default function TabelaOps({ ops, selecao }: { ops: OpACustear[]; selecao
               <Form.Check
                 type="checkbox"
                 aria-label="Selecionar todas as OPs"
-                disabled={elegiveis.length === 0}
                 checked={todasMarcadas}
                 onChange={selecao.onAlternarTodas}
               />

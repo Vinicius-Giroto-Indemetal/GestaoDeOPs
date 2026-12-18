@@ -235,7 +235,7 @@ it('envia a filial escolhida na busca', async () => {
   expect(String(fetchMock.mock.calls[0][0])).toBe('/api/ops/a-custear?numeroOp=2902&codigoFilial=3')
 })
 
-it('seleciona OPs e inclui na fila, marcando as que já estão nela', async () => {
+it('oculta OPs já na fila, inclui as selecionadas e as tira da lista', async () => {
   const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
     const caminho = String(url).split('?')[0]
     let data: unknown = []
@@ -249,8 +249,9 @@ it('seleciona OPs e inclui na fila, marcando as que já estão nela', async () =
   buscar()
   await screen.findAllByText('20/01/2026')
 
-  expect(screen.getByText('Na fila')).toBeTruthy()
-  expect((screen.getByLabelText('Selecionar OP 3') as HTMLInputElement).disabled).toBe(true)
+  expect(screen.queryByLabelText('Selecionar OP 3')).toBeNull()
+  expect(screen.getByText(/2 OP\(s\) encontrada\(s\)/)).toBeTruthy()
+  expect(screen.getByText(/1 OP\(s\) já estão na fila e não são exibidas/)).toBeTruthy()
 
   fireEvent.click(screen.getByLabelText('Selecionar todas as OPs'))
   fireEvent.click(screen.getByRole('button', { name: 'Incluir selecionadas (2)' }))
@@ -259,7 +260,22 @@ it('seleciona OPs e inclui na fila, marcando as que já estão nela', async () =
   const chamadaPost = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST')!
   expect(String(chamadaPost[0])).toBe('/api/fila')
   expect(JSON.parse(String(chamadaPost[1]!.body))).toEqual({ numerosOp: [1, 2] })
-  expect(screen.getAllByText('Na fila')).toHaveLength(3)
+  expect(screen.getByText('Todas as OPs encontradas já estão na fila.')).toBeTruthy()
+  expect(screen.queryByLabelText('Selecionar OP 1')).toBeNull()
+})
+
+it('diferencia busca sem resultado de busca cujas OPs já estão na fila', async () => {
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
+    const caminho = String(url).split('?')[0]
+    const data = caminho === '/api/ops/a-custear' ? [OP] : caminho === '/api/fila/numeros' ? [1] : []
+    return new Response(JSON.stringify({ status: 'success', message: null, data }), { status: 200 })
+  })
+  renderizar()
+  fireEvent.change(screen.getByLabelText('Nº da OP'), { target: { value: '1' } })
+  buscar()
+
+  expect(await screen.findByText('Todas as OPs encontradas já estão na fila.')).toBeTruthy()
+  expect(screen.queryByText('Nenhuma OP encontrada.')).toBeNull()
 })
 
 it('mostra a fila, libera, remove e sinaliza OP que saiu do Sapiens', async () => {
