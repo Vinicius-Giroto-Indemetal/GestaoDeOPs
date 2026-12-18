@@ -2,8 +2,10 @@ import { useMemo, useState } from 'react'
 import { Alert, Button } from 'react-bootstrap'
 import { incluirNaFila, numerosNaFila } from '../api/fila'
 import { buscarOpsACustear, type FiltrosOps, type OpACustear } from '../api/ops'
+import ModalProcessando from '../components/ModalProcessando'
 import FiltroOps from '../components/FiltroOps'
 import TabelaOps from '../components/TabelaOps'
+import { useProcessamento } from '../hooks/useProcessamento'
 import { formatarNumero } from '../utils/formatarNumero'
 import { somarMetrosLineares } from '../utils/somarMetrosLineares'
 
@@ -14,6 +16,7 @@ export default function OpsACustearPage() {
   const [mensagem, setMensagem] = useState('')
   const [naFila, setNaFila] = useState<Set<number>>(new Set())
   const [selecionadas, setSelecionadas] = useState<Set<number>>(new Set())
+  const { processando, processar } = useProcessamento()
 
   // OPs que já estão na fila não aparecem na lista a custear.
   const ops = useMemo(() => encontradas?.filter((op) => !naFila.has(op.numeroOp)) ?? null, [encontradas, naFila])
@@ -41,7 +44,9 @@ export default function OpsACustearPage() {
     setMensagem('')
     const numeros = [...selecionadas]
     try {
-      setNaFila(new Set(await incluirNaFila(numeros)))
+      await processar(`Incluindo ${numeros.length} OP(s) na fila`, async () => {
+        setNaFila(new Set(await incluirNaFila(numeros)))
+      })
       setSelecionadas(new Set())
       setMensagem(`${numeros.length} OP(s) incluída(s) na fila.`)
     } catch (e) {
@@ -63,6 +68,7 @@ export default function OpsACustearPage() {
 
   return (
     <>
+      <ModalProcessando acao={processando} />
       <h1 className="h3 mb-4">OPs a custear</h1>
       <FiltroOps carregando={carregando} onBuscar={buscar} />
       <div className="mt-4">

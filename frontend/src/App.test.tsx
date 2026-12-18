@@ -257,6 +257,7 @@ it('oculta OPs já na fila, inclui as selecionadas e as tira da lista', async ()
   fireEvent.click(screen.getByRole('button', { name: 'Incluir selecionadas (2)' }))
 
   expect(await screen.findByText('2 OP(s) incluída(s) na fila.')).toBeTruthy()
+  await waitFor(() => expect(screen.queryByText('Processando...')).toBeNull())
   const chamadaPost = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST')!
   expect(String(chamadaPost[0])).toBe('/api/fila')
   expect(JSON.parse(String(chamadaPost[1]!.body))).toEqual({ numerosOp: [1, 2] })
@@ -278,14 +279,25 @@ it('diferencia busca sem resultado de busca cujas OPs já estão na fila', async
   expect(screen.queryByText('Nenhuma OP encontrada.')).toBeNull()
 })
 
-it('mostra a fila, libera, remove e sinaliza OP que saiu do Sapiens', async () => {
-  const itens = [
+it('mostra a fila, libera em lote com pop-up bloqueante, remove e sinaliza OP que saiu do Sapiens', async () => {
+  let itens = [
     { numeroOp: 1, liberadaParaProducao: false, incluidaEm: '2026-01-05T08:30:00', detalhes: OP },
-    { numeroOp: 9, liberadaParaProducao: true, incluidaEm: '2026-01-05T09:00:00', detalhes: null },
+    { numeroOp: 2, liberadaParaProducao: true, incluidaEm: '2026-01-05T08:40:00', detalhes: { ...OP, numeroOp: 2 } },
+    { numeroOp: 9, liberadaParaProducao: false, incluidaEm: '2026-01-05T09:00:00', detalhes: null },
   ]
-  const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
-    const data = String(url) === '/api/fila' ? itens : null
-    return new Response(JSON.stringify({ status: 'success', message: null, data }), { status: 200 })
+  let concluirLiberacao: () => void = () => {}
+  const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+    const resposta = (data: unknown) => new Response(JSON.stringify({ status: 'success', message: null, data }), { status: 200 })
+    if (String(url) === '/api/fila/liberacao') {
+      await new Promise<void>((resolve) => (concluirLiberacao = resolve))
+      itens = itens.map((i) => ({ ...i, liberadaParaProducao: true }))
+      return resposta(null)
+    }
+    if (init?.method === 'DELETE') {
+      itens = itens.filter((i) => i.numeroOp !== 1)
+      return resposta(null)
+    }
+    return resposta(String(url) === '/api/fila' ? itens : [])
   })
   render(
     <MemoryRouter initialEntries={['/fila']}>
@@ -293,22 +305,49 @@ it('mostra a fila, libera, remove e sinaliza OP que saiu do Sapiens', async () =
     </MemoryRouter>,
   )
 
-  expect(await screen.findByText(/OP\(s\) na fila/)).toBeTruthy()
+  expect(await screen.findByText(/3 OP\(s\) na fila/)).toBeTruthy()
   expect(screen.getByText(/OP não encontrada no Sapiens/)).toBeTruthy()
-  expect(screen.getByText(/2 OP\(s\) na fila · Total: 28,47 m lineares/)).toBeTruthy()
+  expect(screen.getByText('Liberada', { selector: '.badge' })).toBeTruthy()
+  expect((screen.getByLabelText('Selecionar OP 2') as HTMLInputElement).disabled).toBe(true)
+  expect(screen.queryByText('Processando...')).toBeNull()
 
-  fireEvent.click(screen.getByLabelText('Liberar OP 1 para produção'))
-  await waitFor(() => {
-    const patch = fetchMock.mock.calls.find(([, init]) => init?.method === 'PATCH')!
-    expect(String(patch[0])).toBe('/api/fila/1/liberada')
-    expect(JSON.parse(String(patch[1]!.body))).toEqual({ liberada: true })
-  })
+  fireEvent.click(screen.getByLabelText('Selecionar todas as OPs'))
+  fireEvent.click(screen.getByRole('button', { name: 'Liberar selecionadas (2)' }))
+
+  expect(await screen.findByText('Processando...')).toBeTruthy()
+  expect(screen.getByText('Liberando 2 OP(s) para produção')).toBeTruthy()
+  concluirLiberacao()
+  expect(await screen.findByText('2 OP(s) liberada(s) para produção.')).toBeTruthy()
+  await waitFor(() => expect(screen.queryByText('Processando...')).toBeNull())
+  const liberacao = fetchMock.mock.calls.find(([url]) => String(url) === '/api/fila/liberacao')!
+  expect(JSON.parse(String(liberacao[1]!.body))).toEqual({ numerosOp: [1, 9] })
 
   fireEvent.click(screen.getAllByRole('button', { name: 'Remover' })[0])
-  await waitFor(() => {
-    const remocao = fetchMock.mock.calls.find(([, init]) => init?.method === 'DELETE')!
-    expect(String(remocao[0])).toBe('/api/fila/1')
+  expect(await screen.findByText('OP 1 removida da fila.')).toBeTruthy()
+  const remocao = fetchMock.mock.calls.find(([, init]) => init?.method === 'DELETE')!
+  expect(String(remocao[0])).toBe('/api/fila/1')
+})
+
+it('fecha o pop-up e mostra o erro quando a liberação falha', async () => {
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
+    if (String(url) === '/api/fila/liberacao') {
+      return new Response(JSON.stringify({ status: 'error', message: 'OP(s) fora da fila: 1.', data: null }), { status: 400 })
+    }
+    const itens = [{ numeroOp: 1, liberadaParaProducao: false, incluidaEm: '2026-01-05T08:30:00', detalhes: OP }]
+    return new Response(JSON.stringify({ status: 'success', message: null, data: itens }), { status: 200 })
   })
+  render(
+    <MemoryRouter initialEntries={['/fila']}>
+      <App />
+    </MemoryRouter>,
+  )
+  await screen.findByText(/1 OP\(s\) na fila/)
+
+  fireEvent.click(screen.getByLabelText('Selecionar OP 1'))
+  fireEvent.click(screen.getByRole('button', { name: 'Liberar selecionadas (1)' }))
+
+  expect(await screen.findByText('OP(s) fora da fila: 1.')).toBeTruthy()
+  await waitFor(() => expect(screen.queryByText('Processando...')).toBeNull())
 })
 
 it('navega entre a busca e a fila pelo menu', async () => {
@@ -342,11 +381,11 @@ it('filtra a fila por liberada e limpa o filtro', async () => {
 
   fireEvent.change(screen.getByLabelText('Liberada'), { target: { value: 'sim' } })
   expect(screen.getByText(/1 de 3 OP\(s\) na fila · Total: 28,47 m lineares/)).toBeTruthy()
-  expect(screen.queryByLabelText('Liberar OP 2 para produção')).toBeNull()
+  expect(screen.queryByLabelText('Selecionar OP 2')).toBeNull()
 
   fireEvent.change(screen.getByLabelText('Liberada'), { target: { value: 'nao' } })
-  expect(screen.getByLabelText('Liberar OP 3 para produção')).toBeTruthy()
-  expect(screen.queryByLabelText('Liberar OP 1 para produção')).toBeNull()
+  expect(screen.getByLabelText('Selecionar OP 3')).toBeTruthy()
+  expect(screen.queryByLabelText('Selecionar OP 1')).toBeNull()
 
   fireEvent.click(screen.getByRole('button', { name: 'Limpar filtro' }))
   expect(screen.getByText(/^3 OP\(s\) na fila/)).toBeTruthy()

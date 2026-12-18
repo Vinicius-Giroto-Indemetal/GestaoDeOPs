@@ -1,5 +1,5 @@
 import type { OpACustear } from './ops'
-import { del, get, patch, post } from './http'
+import { del, get, post } from './http'
 
 export interface ItemFila {
   numeroOp: number
@@ -16,5 +16,4 @@ export const incluirNaFila = (numerosOp: number[]) => post<number[]>('/api/fila'
 
 export const removerDaFila = (numeroOp: number) => del<null>(`/api/fila/${numeroOp}`)
 
-export const definirLiberada = (numeroOp: number, liberada: boolean) =>
-  patch<null>(`/api/fila/${numeroOp}/liberada`, { liberada })
+export const liberarNaFila = (numerosOp: number[]) => post<null>('/api/fila/liberacao', { numerosOp })

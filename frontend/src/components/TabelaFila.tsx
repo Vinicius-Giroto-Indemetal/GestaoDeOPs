@@ -1,5 +1,5 @@
 import { Fragment, useMemo, useState } from 'react'
-import { Button, Form, Table } from 'react-bootstrap'
+import { Badge, Button, Form, Table } from 'react-bootstrap'
 import type { ItemFila } from '../api/fila'
 import { ordenarItens, type Ordenacao } from '../utils/ordenarOps'
 import CabecalhosOrdenaveis from './CabecalhosOrdenaveis'
@@ -7,18 +7,34 @@ import CelulasDadosOp from './CelulasDadosOp'
 import ComponentesDaOp from './ComponentesDaOp'
 import DetalhesDaOp from './DetalhesDaOp'
 
+/** Seleção das OPs para liberar: as já liberadas não podem ser marcadas. */
+export interface SelecaoFila {
+  selecionadas: Set<number>
+  onAlternar: (numeroOp: number) => void
+  onAlternarTodas: () => void
+}
+
 interface Props {
   itens: ItemFila[]
-  onLiberar: (numeroOp: number, liberada: boolean) => void
+  selecao: SelecaoFila
   onRemover: (numeroOp: number) => void
 }
 
-function LinhaFila({ item, onLiberar, onRemover }: { item: ItemFila } & Omit<Props, 'itens'>) {
+function LinhaFila({ item, selecao, onRemover }: { item: ItemFila } & Omit<Props, 'itens'>) {
   const [aberta, setAberta] = useState(false)
 
   return (
     <Fragment>
       <tr>
+        <td>
+          <Form.Check
+            type="checkbox"
+            aria-label={`Selecionar OP ${item.numeroOp}`}
+            disabled={item.liberadaParaProducao}
+            checked={selecao.selecionadas.has(item.numeroOp)}
+            onChange={() => selecao.onAlternar(item.numeroOp)}
+          />
+        </td>
         {item.detalhes ? (
           <CelulasDadosOp op={item.detalhes} />
         ) : (
@@ -29,14 +45,7 @@ function LinhaFila({ item, onLiberar, onRemover }: { item: ItemFila } & Omit<Pro
             </td>
           </>
         )}
-        <td>
-          <Form.Check
-            type="switch"
-            aria-label={`Liberar OP ${item.numeroOp} para produção`}
-            checked={item.liberadaParaProducao}
-            onChange={(e) => onLiberar(item.numeroOp, e.target.checked)}
-          />
-        </td>
+        <td>{item.liberadaParaProducao ? <Badge bg="success">Liberada</Badge> : '-'}</td>
         <td className="text-nowrap">
           {item.detalhes && (
             <Button size="sm" variant="outline-secondary" className="me-2" onClick={() => setAberta(!aberta)}>
@@ -50,7 +59,7 @@ function LinhaFila({ item, onLiberar, onRemover }: { item: ItemFila } & Omit<Pro
       </tr>
       {aberta && (
         <tr>
-          <td colSpan={9} className="bg-light">
+          <td colSpan={10} className="bg-light">
             <DetalhesDaOp numeroOp={item.numeroOp} />
             <ComponentesDaOp numeroOp={item.numeroOp} />
           </td>
@@ -61,17 +70,29 @@ function LinhaFila({ item, onLiberar, onRemover }: { item: ItemFila } & Omit<Pro
 }
 
 /** Sem ordenação escolhida, mantém a ordem de inclusão devolvida pelo servidor. */
-export default function TabelaFila({ itens, onLiberar, onRemover }: Props) {
+export default function TabelaFila({ itens, selecao, onRemover }: Props) {
   const [ordenacao, setOrdenacao] = useState<Ordenacao>(null)
   const itensOrdenados = useMemo(
     () => (ordenacao ? ordenarItens(itens, ordenacao, (item) => item.detalhes) : itens),
     [itens, ordenacao],
   )
 
+  const elegiveis = itens.filter((item) => !item.liberadaParaProducao)
+  const todasMarcadas = elegiveis.length > 0 && elegiveis.every((item) => selecao.selecionadas.has(item.numeroOp))
+
   return (
     <Table striped hover responsive size="sm" className="align-middle">
       <thead>
         <tr>
+          <th>
+            <Form.Check
+              type="checkbox"
+              aria-label="Selecionar todas as OPs"
+              disabled={elegiveis.length === 0}
+              checked={todasMarcadas}
+              onChange={selecao.onAlternarTodas}
+            />
+          </th>
           <CabecalhosOrdenaveis ordenacao={ordenacao} onOrdenar={setOrdenacao} />
           <th>Liberada</th>
           <th />
@@ -79,7 +100,7 @@ export default function TabelaFila({ itens, onLiberar, onRemover }: Props) {
       </thead>
       <tbody>
         {itensOrdenados.map((item) => (
-          <LinhaFila key={item.numeroOp} item={item} onLiberar={onLiberar} onRemover={onRemover} />
+          <LinhaFila key={item.numeroOp} item={item} selecao={selecao} onRemover={onRemover} />
         ))}
       </tbody>
     </Table>
