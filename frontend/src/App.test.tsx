@@ -301,3 +301,41 @@ it('navega entre a busca e a fila pelo menu', async () => {
 
   expect(await screen.findByText('A fila está vazia.')).toBeTruthy()
 })
+
+function renderizarFila(itens: unknown[]) {
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+    new Response(JSON.stringify({ status: 'success', message: null, data: itens }), { status: 200 }),
+  )
+  render(
+    <MemoryRouter initialEntries={['/fila']}>
+      <App />
+    </MemoryRouter>,
+  )
+}
+
+const ITENS_FILA = [
+  { numeroOp: 1, liberadaParaProducao: true, incluidaEm: '2026-01-05T08:30:00', detalhes: { ...OP, numeroOp: 1 } },
+  { numeroOp: 2, liberadaParaProducao: false, incluidaEm: '2026-01-10T09:00:00', detalhes: { ...OP, numeroOp: 2 } },
+  { numeroOp: 3, liberadaParaProducao: false, incluidaEm: '2026-01-15T10:00:00', detalhes: { ...OP, numeroOp: 3 } },
+]
+
+it('filtra a fila por liberada e por período de inclusão, e limpa os filtros', async () => {
+  renderizarFila(ITENS_FILA)
+  await screen.findByText('05/01/2026 08:30')
+
+  fireEvent.change(screen.getByLabelText('Liberada'), { target: { value: 'sim' } })
+  expect(screen.getByText(/1 de 3 OP\(s\) na fila · Total: 28,47 m lineares/)).toBeTruthy()
+  expect(screen.queryByText('10/01/2026 09:00')).toBeNull()
+
+  fireEvent.change(screen.getByLabelText('Liberada'), { target: { value: 'nao' } })
+  fireEvent.change(screen.getByLabelText('Incluída de'), { target: { value: '2026-01-11' } })
+  expect(screen.getByText('15/01/2026 10:00')).toBeTruthy()
+  expect(screen.queryByText('10/01/2026 09:00')).toBeNull()
+
+  fireEvent.change(screen.getByLabelText('Incluída até'), { target: { value: '2026-01-12' } })
+  expect(screen.getByText('Nenhuma OP na fila com esses filtros.')).toBeTruthy()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Limpar filtros' }))
+  expect(screen.getByText(/^3 OP\(s\) na fila/)).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Limpar filtros' })).toBeNull()
+})
