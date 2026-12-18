@@ -276,7 +276,7 @@ it('mostra a fila, libera, remove e sinaliza OP que saiu do Sapiens', async () =
     </MemoryRouter>,
   )
 
-  expect(await screen.findByText('05/01/2026 08:30')).toBeTruthy()
+  expect(await screen.findByText(/OP\(s\) na fila/)).toBeTruthy()
   expect(screen.getByText(/OP não encontrada no Sapiens/)).toBeTruthy()
   expect(screen.getByText(/2 OP\(s\) na fila · Total: 28,47 m lineares/)).toBeTruthy()
 
@@ -321,15 +321,15 @@ const ITENS_FILA = [
 
 it('filtra a fila por liberada e limpa o filtro', async () => {
   renderizarFila(ITENS_FILA)
-  await screen.findByText('05/01/2026 08:30')
+  await screen.findByText(/OP\(s\) na fila/)
 
   fireEvent.change(screen.getByLabelText('Liberada'), { target: { value: 'sim' } })
   expect(screen.getByText(/1 de 3 OP\(s\) na fila · Total: 28,47 m lineares/)).toBeTruthy()
-  expect(screen.queryByText('10/01/2026 09:00')).toBeNull()
+  expect(screen.queryByLabelText('Liberar OP 2 para produção')).toBeNull()
 
   fireEvent.change(screen.getByLabelText('Liberada'), { target: { value: 'nao' } })
-  expect(screen.getByText('15/01/2026 10:00')).toBeTruthy()
-  expect(screen.queryByText('05/01/2026 08:30')).toBeNull()
+  expect(screen.getByLabelText('Liberar OP 3 para produção')).toBeTruthy()
+  expect(screen.queryByLabelText('Liberar OP 1 para produção')).toBeNull()
 
   fireEvent.click(screen.getByRole('button', { name: 'Limpar filtro' }))
   expect(screen.getByText(/^3 OP\(s\) na fila/)).toBeTruthy()
@@ -361,7 +361,7 @@ it('abre os detalhes da OP na fila com dimensões, puxada e quantidades', async 
       <App />
     </MemoryRouter>,
   )
-  await screen.findByText('05/01/2026 08:30')
+  await screen.findByText(/OP\(s\) na fila/)
 
   fireEvent.click(screen.getByRole('button', { name: 'Detalhes' }))
 

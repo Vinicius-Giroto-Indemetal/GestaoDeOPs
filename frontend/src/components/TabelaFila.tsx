@@ -1,7 +1,6 @@
 import { Fragment, useMemo, useState } from 'react'
 import { Button, Form, Table } from 'react-bootstrap'
 import type { ItemFila } from '../api/fila'
-import { formatarDataHora } from '../utils/formatarData'
 import { ordenarItens, type Ordenacao } from '../utils/ordenarOps'
 import CabecalhosOrdenaveis from './CabecalhosOrdenaveis'
 import CelulasDadosOp from './CelulasDadosOp'
@@ -38,7 +37,6 @@ function LinhaFila({ item, onLiberar, onRemover }: { item: ItemFila } & Omit<Pro
             onChange={(e) => onLiberar(item.numeroOp, e.target.checked)}
           />
         </td>
-        <td className="text-nowrap">{formatarDataHora(item.incluidaEm)}</td>
         <td className="text-nowrap">
           {item.detalhes && (
             <Button size="sm" variant="outline-secondary" className="me-2" onClick={() => setAberta(!aberta)}>
@@ -52,7 +50,7 @@ function LinhaFila({ item, onLiberar, onRemover }: { item: ItemFila } & Omit<Pro
       </tr>
       {aberta && (
         <tr>
-          <td colSpan={10} className="bg-light">
+          <td colSpan={9} className="bg-light">
             <DetalhesDaOp numeroOp={item.numeroOp} />
             <ComponentesDaOp numeroOp={item.numeroOp} />
           </td>
@@ -76,7 +74,6 @@ export default function TabelaFila({ itens, onLiberar, onRemover }: Props) {
         <tr>
           <CabecalhosOrdenaveis ordenacao={ordenacao} onOrdenar={setOrdenacao} />
           <th>Liberada</th>
-          <th className="text-nowrap">Incluída em</th>
           <th />
         </tr>
       </thead>
