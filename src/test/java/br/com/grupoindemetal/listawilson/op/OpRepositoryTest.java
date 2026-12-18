@@ -168,26 +168,26 @@ class OpRepositoryTest {
     }
 
     private List<OpACustear> buscar(LocalDate inicio, LocalDate fim, String componente, BigDecimal largura) {
-        return repository.buscar(new FiltroOps(inicio, fim, null, componente, largura));
+        return repository.buscar(new FiltroOps(inicio, fim, null, componente, largura, null));
     }
 
     @Test
     void buscaPorNumeroDaOpSemInformarPeriodo() {
         inserirOp(1, "L", "2026-01-20");
 
-        var porNumero = repository.buscar(new FiltroOps(null, null, 1L, null, null));
+        var porNumero = repository.buscar(new FiltroOps(null, null, 1L, null, null, null));
         assertEquals(1, porNumero.size());
         assertEquals(1, porNumero.get(0).numeroOp());
-        assertTrue(repository.buscar(new FiltroOps(null, null, 999L, null, null)).isEmpty());
+        assertTrue(repository.buscar(new FiltroOps(null, null, 999L, null, null, null)).isEmpty());
     }
 
     @Test
     void numeroDaOpTambemRespeitaOsDemaisFiltros() {
         inserirOp(1, "L", "2026-01-20");
 
-        assertTrue(repository.buscar(new FiltroOps(LocalDate.of(2027, 1, 1), LocalDate.of(2027, 1, 31), 1L, null, null))
+        assertTrue(repository.buscar(new FiltroOps(LocalDate.of(2027, 1, 1), LocalDate.of(2027, 1, 31), 1L, null, null, null))
                 .isEmpty());
-        assertEquals(1, repository.buscar(new FiltroOps(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31), 1L, null, null))
+        assertEquals(1, repository.buscar(new FiltroOps(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31), 1L, null, null, null))
                 .size());
     }
 
@@ -195,7 +195,7 @@ class OpRepositoryTest {
     void buscaPorNumeroIgnoraOpNaoLiberada() {
         inserirOp(5, "A", "2026-01-20");
 
-        assertTrue(repository.buscar(new FiltroOps(null, null, 5L, null, null)).isEmpty());
+        assertTrue(repository.buscar(new FiltroOps(null, null, 5L, null, null, null)).isEmpty());
     }
 
     @Test
@@ -205,7 +205,7 @@ class OpRepositoryTest {
         jdbc.sql("update e900qdo set codori = 'ART'").update();
 
         assertTrue(buscar(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31), null, null).isEmpty());
-        assertTrue(repository.buscar(new FiltroOps(null, null, 1L, null, null)).isEmpty());
+        assertTrue(repository.buscar(new FiltroOps(null, null, 1L, null, null, null)).isEmpty());
     }
 
     private void definirMedidasDeMetragem(Integer diametro, Integer altura, Integer espessura, Integer carreiras) {
@@ -244,5 +244,21 @@ class OpRepositoryTest {
 
         definirMedidasDeMetragem(0, 70, null, 1); // 70 * 780 / 1000 / 1
         assertEquals(0, new BigDecimal("54.6").compareTo(metrosDaUnicaOp()));
+    }
+
+    @Test
+    void filtraPorFilial() {
+        inserirOp(1, "L", "2026-01-20");
+        jdbc.sql("insert into e900cop values (2, 3, 2, 100, 'P1', 'L', '04', 780)").update();
+        jdbc.sql("insert into e900qdo values (2, '04', 2, 'P1', 1)").update();
+        jdbc.sql("insert into e120ipd values (2, 3, 100, 'P1', 1, DATE '2026-01-20')").update();
+        jdbc.sql("insert into e120ped values (2, 3, 100, 10)").update();
+        var inicio = LocalDate.of(2026, 1, 1);
+        var fim = LocalDate.of(2026, 1, 31);
+
+        assertEquals(2, repository.buscar(new FiltroOps(inicio, fim, null, null, null, null)).size());
+        var filial3 = repository.buscar(new FiltroOps(inicio, fim, null, null, null, 3));
+        assertEquals(1, filial3.size());
+        assertEquals(2, filial3.get(0).numeroOp());
     }
 }

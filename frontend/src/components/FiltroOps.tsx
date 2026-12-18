@@ -14,6 +14,7 @@ export default function FiltroOps({ carregando, onBuscar }: Props) {
   const [dataEntregaFim, setDataEntregaFim] = useState('')
   const [codigoComponente, setCodigoComponente] = useState('')
   const [larguraMaterial, setLarguraMaterial] = useState('')
+  const [codigoFilial, setCodigoFilial] = useState('')
 
   // Com número da OP o período é opcional, mas se uma das datas for preenchida a outra também deve ser.
   const periodoObrigatorio = numeroOp.trim() === '' || dataEntregaInicio !== '' || dataEntregaFim !== ''
@@ -23,7 +24,7 @@ export default function FiltroOps({ carregando, onBuscar }: Props) {
 
   function enviar(e: FormEvent) {
     e.preventDefault()
-    if (!periodoInvalido) onBuscar({ numeroOp, dataEntregaInicio, dataEntregaFim, codigoComponente, larguraMaterial })
+    if (!periodoInvalido) onBuscar({ numeroOp, dataEntregaInicio, dataEntregaFim, codigoComponente, larguraMaterial, codigoFilial })
   }
 
   return (
@@ -90,6 +91,16 @@ export default function FiltroOps({ carregando, onBuscar }: Props) {
               value={larguraMaterial}
               onChange={(e) => setLarguraMaterial(e.target.value)}
             />
+          </Form.Group>
+        </Col>
+        <Col xs={12} sm={6} md={2}>
+          <Form.Group controlId="codigoFilial">
+            <Form.Label>Filial</Form.Label>
+            <Form.Select value={codigoFilial} onChange={(e) => setCodigoFilial(e.target.value)}>
+              <option value="">Todas</option>
+              <option value="1">1</option>
+              <option value="3">3</option>
+            </Form.Select>
           </Form.Group>
         </Col>
         <Col xs={12} sm={6} md={2}>

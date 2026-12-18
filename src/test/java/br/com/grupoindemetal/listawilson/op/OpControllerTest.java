@@ -37,7 +37,7 @@ class OpControllerTest {
     void retornaOpsDoPeriodo() throws Exception {
         var inicio = LocalDate.of(2026, 1, 1);
         var fim = LocalDate.of(2026, 1, 31);
-        when(repository.buscar(new FiltroOps(inicio, fim, null, null, null)))
+        when(repository.buscar(new FiltroOps(inicio, fim, null, null, null, null)))
                 .thenReturn(List.of(new OpACustear(1, 100, inicio, "P1", "Produto 1", 10, "Cliente 10", new BigDecimal("330"), new BigDecimal("28.47"))));
 
         mockMvc.perform(get("/api/ops/a-custear")
@@ -78,7 +78,7 @@ class OpControllerTest {
     void repassaOFiltroDeComponente() throws Exception {
         var inicio = LocalDate.of(2026, 1, 1);
         var fim = LocalDate.of(2026, 1, 31);
-        when(repository.buscar(new FiltroOps(inicio, fim, null, "C1", null))).thenReturn(List.of());
+        when(repository.buscar(new FiltroOps(inicio, fim, null, "C1", null, null))).thenReturn(List.of());
 
         mockMvc.perform(get("/api/ops/a-custear")
                         .param("dataEntregaInicio", "2026-01-01")
@@ -109,7 +109,7 @@ class OpControllerTest {
     void repassaALarguraDoMaterial() throws Exception {
         var inicio = LocalDate.of(2026, 1, 1);
         var fim = LocalDate.of(2026, 1, 31);
-        when(repository.buscar(new FiltroOps(inicio, fim, null, null, new BigDecimal("330.5")))).thenReturn(List.of());
+        when(repository.buscar(new FiltroOps(inicio, fim, null, null, new BigDecimal("330.5"), null))).thenReturn(List.of());
 
         mockMvc.perform(get("/api/ops/a-custear")
                         .param("dataEntregaInicio", "2026-01-01")
@@ -130,7 +130,7 @@ class OpControllerTest {
 
     @Test
     void buscaPorNumeroDaOpSemPeriodo() throws Exception {
-        when(repository.buscar(new FiltroOps(null, null, 290249L, null, null)))
+        when(repository.buscar(new FiltroOps(null, null, 290249L, null, null, null)))
                 .thenReturn(List.of(new OpACustear(290249, 100, LocalDate.of(2026, 1, 1), "P1", "Produto 1", 10,
                         "Cliente 10", new BigDecimal("330"), new BigDecimal("28.47"))));
 
@@ -142,5 +142,15 @@ class OpControllerTest {
     @Test
     void rejeitaNumeroDaOpNaoNumericoNaBusca() throws Exception {
         mockMvc.perform(get("/api/ops/a-custear").param("numeroOp", "abc")).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void repassaFilialEscolhida() throws Exception {
+        when(repository.buscar(new FiltroOps(null, null, 7L, null, null, 3))).thenReturn(List.of());
+
+        mockMvc.perform(get("/api/ops/a-custear").param("numeroOp", "7").param("codigoFilial", "3"))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/ops/a-custear").param("numeroOp", "7").param("codigoFilial", "2"))
+                .andExpect(status().isBadRequest());
     }
 }

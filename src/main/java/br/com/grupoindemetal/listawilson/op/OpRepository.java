@@ -69,6 +69,8 @@ public class OpRepository {
 
     private static final String FILTRO_PERIODO = "and ipd.datent between :dataInicio and :dataFim\n";
 
+    private static final String FILTRO_FILIAL = "and cop.codfil = :codigoFilial\n";
+
     private static final String FILTRO_NUMERO_OP = "and cop.numorp = :numeroOp\n";
 
     private static final String FILTRO_COMPONENTE = """
@@ -116,6 +118,10 @@ public class OpRepository {
         params.put("situacao", SITUACAO_LIBERADA);
         params.put("origem", ORIGEM_PRODUCAO);
 
+        if (filtro.codigoFilial() != null) {
+            sql.append(FILTRO_FILIAL);
+            params.put("codigoFilial", filtro.codigoFilial());
+        }
         if (filtro.numeroOp() != null) {
             sql.append(FILTRO_NUMERO_OP);
             params.put("numeroOp", filtro.numeroOp());

@@ -27,8 +27,10 @@ public class OpController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataEntregaFim,
             @RequestParam(required = false) Long numeroOp,
             @RequestParam(required = false) String codigoComponente,
-            @RequestParam(required = false) BigDecimal larguraMaterial) {
-        var filtro = new FiltroOps(dataEntregaInicio, dataEntregaFim, numeroOp, codigoComponente, larguraMaterial);
+            @RequestParam(required = false) BigDecimal larguraMaterial,
+            @RequestParam(required = false) Integer codigoFilial) {
+        var filtro = new FiltroOps(dataEntregaInicio, dataEntregaFim, numeroOp, codigoComponente, larguraMaterial,
+                codigoFilial);
         return ApiResponse.ok(service.buscarACustear(filtro));
     }
 

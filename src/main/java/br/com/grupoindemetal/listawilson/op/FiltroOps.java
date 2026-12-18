@@ -12,5 +12,6 @@ public record FiltroOps(
         LocalDate dataEntregaFim,
         Long numeroOp,
         String codigoComponente,
-        BigDecimal larguraMaterial) {
+        BigDecimal larguraMaterial,
+        Integer codigoFilial) {
 }

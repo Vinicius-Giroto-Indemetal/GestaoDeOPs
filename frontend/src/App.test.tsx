@@ -222,3 +222,14 @@ it('não busca quando a data inicial é maior que a final', async () => {
   expect((screen.getByRole('button', { name: 'Buscar' }) as HTMLButtonElement).disabled).toBe(true)
   await waitFor(() => expect(fetchMock).not.toHaveBeenCalled())
 })
+
+it('envia a filial escolhida na busca', async () => {
+  const fetchMock = simularApi({ '/api/ops/a-custear': [OP] })
+  renderizar()
+  fireEvent.change(screen.getByLabelText('Nº da OP'), { target: { value: '2902' } })
+  fireEvent.change(screen.getByLabelText('Filial'), { target: { value: '3' } })
+  buscar()
+
+  expect(await screen.findByText('20/01/2026')).toBeTruthy()
+  expect(String(fetchMock.mock.calls[0][0])).toBe('/api/ops/a-custear?numeroOp=2902&codigoFilial=3')
+})

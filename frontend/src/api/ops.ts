@@ -26,16 +26,18 @@ export interface FiltrosOps {
   numeroOp: string // vazio = sem filtro
   codigoComponente: string // vazio = sem filtro
   larguraMaterial: string // vazio = sem filtro
+  codigoFilial: string // vazio = todas as filiais (1 ou 3)
 }
 
 export function buscarOpsACustear(filtros: FiltrosOps) {
-  const { dataEntregaInicio, dataEntregaFim, numeroOp, codigoComponente, larguraMaterial } = filtros
+  const { dataEntregaInicio, dataEntregaFim, numeroOp, codigoComponente, larguraMaterial, codigoFilial } = filtros
   const params = new URLSearchParams()
   if (numeroOp.trim()) params.set('numeroOp', numeroOp.trim())
   if (dataEntregaInicio) params.set('dataEntregaInicio', dataEntregaInicio)
   if (dataEntregaFim) params.set('dataEntregaFim', dataEntregaFim)
   if (codigoComponente.trim()) params.set('codigoComponente', codigoComponente.trim())
   if (larguraMaterial.trim()) params.set('larguraMaterial', larguraMaterial.trim())
+  if (codigoFilial) params.set('codigoFilial', codigoFilial)
   return get<OpACustear[]>(`/api/ops/a-custear?${params}`)
 }
 

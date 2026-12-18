@@ -1,10 +1,13 @@
 package br.com.grupoindemetal.listawilson.op;
 
 import java.util.List;
+import java.util.Set;
 import org.springframework.stereotype.Service;
 
 @Service
 public class OpService {
+
+    private static final Set<Integer> FILIAIS = Set.of(1, 3);
 
     private final OpRepository repository;
 
@@ -22,8 +25,11 @@ public class OpService {
         if (filtro.larguraMaterial() != null && filtro.larguraMaterial().signum() <= 0) {
             throw new IllegalArgumentException("A largura do material deve ser maior que zero.");
         }
+        if (filtro.codigoFilial() != null && !FILIAIS.contains(filtro.codigoFilial())) {
+            throw new IllegalArgumentException("Filial inválida. Use 1 ou 3.");
+        }
         return repository.buscar(new FiltroOps(filtro.dataEntregaInicio(), filtro.dataEntregaFim(),
-                filtro.numeroOp(), normalizar(filtro.codigoComponente()), filtro.larguraMaterial()));
+                filtro.numeroOp(), normalizar(filtro.codigoComponente()), filtro.larguraMaterial(), filtro.codigoFilial()));
     }
 
     public List<ComponenteOp> buscarComponentes(long numeroOp) {
