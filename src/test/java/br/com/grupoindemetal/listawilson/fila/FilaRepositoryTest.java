@@ -41,7 +41,6 @@ class FilaRepositoryTest {
     @Test
     void removerMantemHistoricoETiraDaFila() {
         repository.incluir(10);
-        repository.definirLiberada(10, true);
 
         assertTrue(repository.remover(10));
 
@@ -66,13 +65,16 @@ class FilaRepositoryTest {
     }
 
     @Test
-    void liberaApenasOpQueEstaNaFila() {
+    void liberaEmLoteApenasOpsAtivas() {
         repository.incluir(10);
+        repository.incluir(20);
+        repository.incluir(30);
+        repository.remover(30);
 
-        assertTrue(repository.definirLiberada(10, true));
-        assertTrue(repository.listarAtivas().get(0).liberadaParaProducao());
-        assertTrue(repository.definirLiberada(10, false));
-        assertFalse(repository.listarAtivas().get(0).liberadaParaProducao());
-        assertFalse(repository.definirLiberada(99, true));
+        assertEquals(2, repository.liberar(List.of(10L, 20L, 30L)));
+
+        var liberadas = repository.listarAtivas().stream().filter(RegistroFila::liberadaParaProducao).map(RegistroFila::numeroOp).toList();
+        assertEquals(List.of(10L, 20L), liberadas);
+        assertEquals(0, mariaDb.sql("select count(*) from ops where num_op = 30 and liberada_para_producao = true").query(Integer.class).single());
     }
 }

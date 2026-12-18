@@ -66,12 +66,21 @@ class FilaServiceTest {
     }
 
     @Test
-    void removerELiberarDeOpForaDaFilaDao404() {
+    void removerOpForaDaFilaDa404() {
         when(filaRepository.remover(5)).thenReturn(false);
-        when(filaRepository.definirLiberada(5, true)).thenReturn(false);
 
         assertEquals(HttpStatus.NOT_FOUND, assertThrows(ResponseStatusException.class, () -> service.remover(5)).getStatusCode());
-        assertEquals(HttpStatus.NOT_FOUND,
-                assertThrows(ResponseStatusException.class, () -> service.definirLiberada(5, true)).getStatusCode());
+    }
+
+    @Test
+    void liberaSomenteQuandoTodasEstaoNaFila() {
+        when(filaRepository.numerosAtivos()).thenReturn(List.of(1L, 2L));
+
+        service.liberar(List.of(1L, 2L, 1L));
+        verify(filaRepository).liberar(List.of(1L, 2L).stream().collect(java.util.stream.Collectors.toCollection(java.util.LinkedHashSet::new)));
+
+        var erro = assertThrows(IllegalArgumentException.class, () -> service.liberar(List.of(1L, 9L)));
+        assertEquals("OP(s) fora da fila: 9.", erro.getMessage());
+        verify(filaRepository, never()).liberar(java.util.Set.of(1L, 9L));
     }
 }

@@ -3,7 +3,6 @@ package br.com.grupoindemetal.listawilson.fila;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -81,13 +80,22 @@ class FilaControllerTest {
     }
 
     @Test
-    void removeELiberaOpDaFila() throws Exception {
+    void removeOpDaFila() throws Exception {
         when(filaRepository.remover(7)).thenReturn(true);
-        when(filaRepository.definirLiberada(7, true)).thenReturn(true);
 
         mockMvc.perform(delete("/api/fila/7")).andExpect(status().isOk());
-        mockMvc.perform(patch("/api/fila/7/liberada").contentType(MediaType.APPLICATION_JSON).content("{\"liberada\":true}"))
+    }
+
+    @Test
+    void liberaEmLoteEValidaOsNumeros() throws Exception {
+        when(filaRepository.numerosAtivos()).thenReturn(List.of(7L, 8L));
+
+        mockMvc.perform(post("/api/fila/liberacao").contentType(MediaType.APPLICATION_JSON).content("{\"numerosOp\":[7,8]}"))
                 .andExpect(status().isOk());
+        mockMvc.perform(post("/api/fila/liberacao").contentType(MediaType.APPLICATION_JSON).content("{\"numerosOp\":[9]}"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(post("/api/fila/liberacao").contentType(MediaType.APPLICATION_JSON).content("{\"numerosOp\":[]}"))
+                .andExpect(status().isBadRequest());
     }
 
     @Test

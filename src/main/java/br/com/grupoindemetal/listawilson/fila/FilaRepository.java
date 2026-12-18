@@ -1,5 +1,6 @@
 package br.com.grupoindemetal.listawilson.fila;
 
+import java.util.Collection;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.dao.DuplicateKeyException;
@@ -60,11 +61,10 @@ class FilaRepository {
                 .update() > 0;
     }
 
-    /** Retorna false se a OP não está na fila. */
-    boolean definirLiberada(long numeroOp, boolean liberada) {
-        return jdbc.sql("update ops set liberada_para_producao = :liberada where num_op = :numeroOp and ativa = true")
-                .param("liberada", liberada)
-                .param("numeroOp", numeroOp)
-                .update() > 0;
+    /** Libera de uma vez (instrução única, atômica) as OPs ativas da lista; retorna quantas linhas foram alteradas. */
+    int liberar(Collection<Long> numerosOp) {
+        return jdbc.sql("update ops set liberada_para_producao = true where ativa = true and num_op in (:numerosOp)")
+                .param("numerosOp", numerosOp)
+                .update();
     }
 }

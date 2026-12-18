@@ -5,7 +5,6 @@ import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -33,8 +32,8 @@ public class FilaController {
     }
 
     @PostMapping
-    public ApiResponse<List<Long>> incluir(@Valid @RequestBody InclusaoFila inclusao) {
-        return ApiResponse.ok(service.incluir(inclusao.numerosOp()));
+    public ApiResponse<List<Long>> incluir(@Valid @RequestBody SelecaoFila selecao) {
+        return ApiResponse.ok(service.incluir(selecao.numerosOp()));
     }
 
     @DeleteMapping("/{numeroOp}")
@@ -43,9 +42,9 @@ public class FilaController {
         return new ApiResponse<>("success", null, null);
     }
 
-    @PatchMapping("/{numeroOp}/liberada")
-    public ApiResponse<Void> definirLiberada(@PathVariable long numeroOp, @RequestBody LiberacaoFila liberacao) {
-        service.definirLiberada(numeroOp, liberacao.liberada());
+    @PostMapping("/liberacao")
+    public ApiResponse<Void> liberar(@Valid @RequestBody SelecaoFila selecao) {
+        service.liberar(selecao.numerosOp());
         return new ApiResponse<>("success", null, null);
     }
 }
