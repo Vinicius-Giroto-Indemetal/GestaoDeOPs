@@ -43,3 +43,15 @@ export function buscarOpsACustear(filtros: FiltrosOps) {
 
 export const buscarComponentesDaOp = (numeroOp: number) =>
   get<ComponenteOp[]>(`/api/ops/${numeroOp}/componentes`)
+
+export interface DetalheOp {
+  numeroOp: number
+  largura: number | null
+  altura: number | null
+  numeroCarreiras: number | null
+  quantidadeEtiquetas: number | null
+  puxada: number
+  quantidadePrevista: number | null
+}
+
+export const buscarDetalheDaOp = (numeroOp: number) => get<DetalheOp>(`/api/ops/${numeroOp}/detalhes`)

@@ -335,3 +335,37 @@ it('filtra a fila por liberada e limpa o filtro', async () => {
   expect(screen.getByText(/^3 OP\(s\) na fila/)).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Limpar filtro' })).toBeNull()
 })
+
+it('abre os detalhes da OP na fila com dimensões, puxada e quantidades', async () => {
+  const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
+    const caminho = String(url)
+    let data: unknown = []
+    if (caminho === '/api/fila') data = [ITENS_FILA[0]]
+    if (caminho === '/api/ops/1/detalhes') {
+      data = {
+        numeroOp: 1,
+        largura: 70,
+        altura: 180,
+        numeroCarreiras: 4,
+        quantidadeEtiquetas: 1000,
+        puxada: 183,
+        quantidadePrevista: 1980,
+      }
+    }
+    return new Response(JSON.stringify({ status: 'success', message: null, data }), { status: 200 })
+  })
+  render(
+    <MemoryRouter initialEntries={['/fila']}>
+      <App />
+    </MemoryRouter>,
+  )
+  await screen.findByText('05/01/2026 08:30')
+
+  fireEvent.click(screen.getByRole('button', { name: 'Detalhes' }))
+
+  expect(await screen.findByText('70 x 180')).toBeTruthy()
+  expect(screen.getByText('1.000')).toBeTruthy()
+  expect(screen.getByText('183')).toBeTruthy()
+  expect(screen.getByText('1.980')).toBeTruthy()
+  expect(fetchMock.mock.calls.some(([url]) => String(url) === '/api/ops/1/detalhes')).toBe(true)
+})

@@ -274,4 +274,41 @@ class OpRepositoryTest {
         assertEquals(1, ops.get(0).numeroOp());
         assertTrue(repository.buscarPorNumeros(List.of()).isEmpty());
     }
+
+    @Test
+    void detalheDaOpComPuxadaPorAltura() {
+        inserirOp(1, "L", "2026-01-20");
+        jdbc.sql("update e075pro set larpro = 70, altpro = 180, usu_espver = 3, usu_numcar = 4, usu_qtdetq = 1000 where codpro = 'P1'").update();
+        jdbc.sql("update e900cop set qtdprv = 1980").update();
+
+        var detalhe = repository.buscarDetalhe(1).orElseThrow();
+
+        assertEquals(0, new BigDecimal("70").compareTo(detalhe.largura()));
+        assertEquals(0, new BigDecimal("180").compareTo(detalhe.altura()));
+        assertEquals(0, new BigDecimal("4").compareTo(detalhe.numeroCarreiras()));
+        assertEquals(0, new BigDecimal("1000").compareTo(detalhe.quantidadeEtiquetas()));
+        assertEquals(0, new BigDecimal("183").compareTo(detalhe.puxada()));
+        assertEquals(0, new BigDecimal("1980").compareTo(detalhe.quantidadePrevista()));
+    }
+
+    @Test
+    void puxadaPorDiametroIgnoraAlturaENulosContamComoZero() {
+        inserirOp(1, "L", "2026-01-20");
+        jdbc.sql("update e075pro set usu_diapro = 100, altpro = 999, usu_espver = 4 where codpro = 'P1'").update();
+        assertEquals(0, new BigDecimal("104").compareTo(repository.buscarDetalhe(1).orElseThrow().puxada()));
+
+        jdbc.sql("update e075pro set usu_diapro = null, altpro = null, usu_espver = null where codpro = 'P1'").update();
+        var semMedidas = repository.buscarDetalhe(1).orElseThrow();
+        assertEquals(0, BigDecimal.ZERO.compareTo(semMedidas.puxada()));
+        assertNull(semMedidas.largura());
+    }
+
+    @Test
+    void detalheIgnoraOutraOrigemEOpInexistente() {
+        inserirOp(1, "L", "2026-01-20");
+        jdbc.sql("update e900cop set codori = 'ART'").update();
+
+        assertTrue(repository.buscarDetalhe(1).isEmpty());
+        assertTrue(repository.buscarDetalhe(999).isEmpty());
+    }
 }

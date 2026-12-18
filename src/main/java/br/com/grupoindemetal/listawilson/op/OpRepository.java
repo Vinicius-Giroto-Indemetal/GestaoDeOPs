@@ -5,6 +5,7 @@ import java.sql.SQLException;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Optional;
 import java.util.Map;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -28,15 +29,31 @@ public class OpRepository {
                 else nvl(pro.larpro, 0) * nvl(pro.usu_numcar, 0) + nvl(pro.usu_tamesq, 0) + nvl(pro.usu_esphor, 0)
             end""";
 
-    /**
-     * Metros lineares da OP (regra do Sapiens): puxada por diâmetro ou por altura, mais a espessura do verniz,
-     * vezes a quantidade prevista (mm para m) dividido pelo número de carreiras. Carreiras 0 ou nulo gera nulo.
-     */
-    private static final String METROS_LINEARES = """
-            (case when nvl(pro.usu_diapro, 0) > 0
+    /** Puxada (regra do Sapiens): diâmetro ou altura do produto, mais a espessura do verniz. Nulos contam como 0. */
+    private static final String PUXADA = """
+            case when nvl(pro.usu_diapro, 0) > 0
                 then pro.usu_diapro + nvl(pro.usu_espver, 0)
                 else nvl(pro.altpro, 0) + nvl(pro.usu_espver, 0)
-            end) * nvl(cop.qtdprv, 0) / 1000 / nullif(pro.usu_numcar, 0)""";
+            end""";
+
+    /**
+     * Metros lineares da OP (regra do Sapiens): puxada vezes a quantidade prevista (mm para m) dividido pelo
+     * número de carreiras. Carreiras 0 ou nulo gera nulo.
+     */
+    private static final String METROS_LINEARES =
+            "(" + PUXADA + ") * nvl(cop.qtdprv, 0) / 1000 / nullif(pro.usu_numcar, 0)";
+
+    private static final String SQL_DETALHE_DA_OP = """
+            select cop.numorp, pro.larpro, pro.altpro, pro.usu_numcar, pro.usu_qtdetq, cop.qtdprv,
+                %s as puxada
+            from e900cop cop
+                inner join e075pro pro
+                    on pro.codemp = cop.codemp
+                    and pro.codpro = cop.codpro
+            where cop.codemp = :empresa
+                and cop.codori = :origem
+                and cop.numorp = :numeroOp
+            """.formatted(PUXADA);
 
     private static final String SQL_OPS_A_CUSTEAR = """
             select
@@ -177,6 +194,22 @@ public class OpRepository {
                 .param("numerosOp", numerosOp)
                 .query(this::mapearOp)
                 .list();
+    }
+
+    public Optional<DetalheOp> buscarDetalhe(long numeroOp) {
+        return jdbc.sql(SQL_DETALHE_DA_OP)
+                .param("empresa", EMPRESA)
+                .param("origem", ORIGEM_PRODUCAO)
+                .param("numeroOp", numeroOp)
+                .query((rs, rowNum) -> new DetalheOp(
+                        rs.getLong("numorp"),
+                        rs.getBigDecimal("larpro"),
+                        rs.getBigDecimal("altpro"),
+                        rs.getBigDecimal("usu_numcar"),
+                        rs.getBigDecimal("usu_qtdetq"),
+                        rs.getBigDecimal("puxada"),
+                        rs.getBigDecimal("qtdprv")))
+                .optional();
     }
 
     public List<ComponenteOp> buscarComponentes(long numeroOp) {

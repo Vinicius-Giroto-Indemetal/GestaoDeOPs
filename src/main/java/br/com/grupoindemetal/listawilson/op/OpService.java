@@ -2,7 +2,9 @@ package br.com.grupoindemetal.listawilson.op;
 
 import java.util.List;
 import java.util.Set;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class OpService {
@@ -35,6 +37,12 @@ public class OpService {
     public List<ComponenteOp> buscarComponentes(long numeroOp) {
         validarNumeroOp(numeroOp);
         return repository.buscarComponentes(numeroOp);
+    }
+
+    public DetalheOp buscarDetalhe(long numeroOp) {
+        validarNumeroOp(numeroOp);
+        return repository.buscarDetalhe(numeroOp)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "OP não encontrada."));
     }
 
     private static void validarNumeroOp(Long numeroOp) {

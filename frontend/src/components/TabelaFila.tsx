@@ -6,6 +6,7 @@ import { ordenarItens, type Ordenacao } from '../utils/ordenarOps'
 import CabecalhosOrdenaveis from './CabecalhosOrdenaveis'
 import CelulasDadosOp from './CelulasDadosOp'
 import ComponentesDaOp from './ComponentesDaOp'
+import DetalhesDaOp from './DetalhesDaOp'
 
 interface Props {
   itens: ItemFila[]
@@ -41,7 +42,7 @@ function LinhaFila({ item, onLiberar, onRemover }: { item: ItemFila } & Omit<Pro
         <td className="text-nowrap">
           {item.detalhes && (
             <Button size="sm" variant="outline-secondary" className="me-2" onClick={() => setAberta(!aberta)}>
-              {aberta ? 'Ocultar' : 'Componentes'}
+              {aberta ? 'Ocultar' : 'Detalhes'}
             </Button>
           )}
           <Button size="sm" variant="outline-danger" onClick={() => onRemover(item.numeroOp)}>
@@ -52,6 +53,7 @@ function LinhaFila({ item, onLiberar, onRemover }: { item: ItemFila } & Omit<Pro
       {aberta && (
         <tr>
           <td colSpan={10} className="bg-light">
+            <DetalhesDaOp numeroOp={item.numeroOp} />
             <ComponentesDaOp numeroOp={item.numeroOp} />
           </td>
         </tr>

@@ -153,4 +153,17 @@ class OpControllerTest {
         mockMvc.perform(get("/api/ops/a-custear").param("numeroOp", "7").param("codigoFilial", "2"))
                 .andExpect(status().isBadRequest());
     }
+
+    @Test
+    void retornaDetalheDaOp() throws Exception {
+        when(repository.buscarDetalhe(289950)).thenReturn(java.util.Optional.of(new DetalheOp(289950, new BigDecimal("70"),
+                new BigDecimal("180"), new BigDecimal("4"), new BigDecimal("1000"), new BigDecimal("183"), new BigDecimal("1980"))));
+
+        mockMvc.perform(get("/api/ops/289950/detalhes"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.puxada").value(183))
+                .andExpect(jsonPath("$.data.quantidadePrevista").value(1980))
+                .andExpect(jsonPath("$.data.numeroCarreiras").value(4));
+        mockMvc.perform(get("/api/ops/1/detalhes")).andExpect(status().isNotFound());
+    }
 }

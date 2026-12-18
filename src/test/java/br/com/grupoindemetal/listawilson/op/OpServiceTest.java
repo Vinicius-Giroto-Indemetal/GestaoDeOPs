@@ -121,4 +121,14 @@ class OpServiceTest {
         assertThrows(IllegalArgumentException.class,
                 () -> service.buscarACustear(new FiltroOps(dia, dia, null, null, null, 2)));
     }
+
+    @Test
+    void detalheDeOpInexistenteDa404EOpInvalidaDa400() {
+        when(repository.buscarDetalhe(7)).thenReturn(java.util.Optional.empty());
+
+        assertEquals(org.springframework.http.HttpStatus.NOT_FOUND,
+                assertThrows(org.springframework.web.server.ResponseStatusException.class, () -> service.buscarDetalhe(7))
+                        .getStatusCode());
+        assertThrows(IllegalArgumentException.class, () -> service.buscarDetalhe(0));
+    }
 }

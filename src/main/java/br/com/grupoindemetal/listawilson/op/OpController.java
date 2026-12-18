@@ -34,6 +34,11 @@ public class OpController {
         return ApiResponse.ok(service.buscarACustear(filtro));
     }
 
+    @GetMapping("/{numeroOp}/detalhes")
+    public ApiResponse<DetalheOp> buscarDetalhe(@PathVariable long numeroOp) {
+        return ApiResponse.ok(service.buscarDetalhe(numeroOp));
+    }
+
     @GetMapping("/{numeroOp}/componentes")
     public ApiResponse<List<ComponenteOp>> buscarComponentes(@PathVariable long numeroOp) {
         return ApiResponse.ok(service.buscarComponentes(numeroOp));
